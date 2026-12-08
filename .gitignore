@@ -1,0 +1,10 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+# Downloaded data (re-downloaded automatically)
+backend/data/
+# Node (frontend, step 2)
+node_modules/
+dist/
