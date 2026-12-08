@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Space Visualizer</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+
+    <aside id="panel">
+      <h1>Space Visualizer</h1>
+      <p id="status">Loading stars…</p>
+
+      <label for="search">Fly to a star</label>
+      <input id="search" list="star-names" placeholder="Sirius, Vega, Betelgeuse…" autocomplete="off" />
+      <datalist id="star-names"></datalist>
+
+      <label for="radius">Load stars within <output id="radius-out">300</output> ly</label>
+      <input id="radius" type="range" min="25" max="1000" step="25" value="300" />
+
+      <label for="limit">Faintest visible magnitude <output id="limit-out">7.0</output></label>
+      <input id="limit" type="range" min="3" max="13" step="0.5" value="7" />
+
+      <label class="check"><input id="labels" type="checkbox" checked /> Show names</label>
+      <button id="home" type="button">Back to the Sun</button>
+
+      <details>
+        <summary>Controls</summary>
+        <ul>
+          <li>Left drag: look around</li>
+          <li>Scroll: zoom in and out</li>
+          <li>Right drag: slide sideways</li>
+          <li>W A S D, Q E: fly (hold Shift for faster)</li>
+          <li>Click a star: fly to it</li>
+        </ul>
+      </details>
+    </aside>
+
+    <div id="info" hidden></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
