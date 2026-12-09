@@ -4,12 +4,14 @@
 import * as THREE from "three";
 import { AsciiEffect } from "three/addons/effects/AsciiEffect.js";
 import { CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
-import { fetchNamedStars, fetchStars, type NamedStar } from "./api";
+import { fetchNamedStars, fetchObjects, fetchStars, type NamedStar } from "./api";
 import { apparentMagnitude, equatorialToScene } from "./astro";
 import { buildStarTable, createStarPoints, type StarTable } from "./starField";
 import { pickStar } from "./picking";
 import { StarLabels } from "./labels";
 import { FlyCamera } from "./flyCamera";
+import { DeepSky, type PlacedObject } from "./objects";
+import { LensingPass } from "./lensing";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const statusEl = $<HTMLParagraphElement>("status");
@@ -20,7 +22,7 @@ const radius = $<HTMLInputElement>("radius");
 // One scene unit = one light year.
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.001, 10000);
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.01, 100000);
 camera.position.set(0, 8, 30); // start a little outside the Sun's neighbourhood
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -54,12 +56,18 @@ scene.add(grid);
 const labels = new StarLabels();
 scene.add(labels.group);
 
+// Step 3: nebulas and black holes.
+const deepSky = new DeepSky((o) => visitObject(o));
+scene.add(deepSky.group);
+const lensing = new LensingPass(renderer);
+
 addEventListener("resize", () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
   labelRenderer.setSize(innerWidth, innerHeight);
   ascii.setSize(innerWidth, innerHeight);
+  lensing.setSize();
 });
 
 // ---------- Loading stars ----------
@@ -97,12 +105,36 @@ async function loadStars(radiusLy: number) {
 // ---------- Flying ----------
 
 function flyTo(pos: THREE.Vector3, viewDist = 3) {
+  selectedObject = null;
   fly.flyTo(pos, viewDist);
+}
+
+let selectedObject: PlacedObject | null = null;
+
+function visitObject(o: PlacedObject) {
+  selected = null;
+  if (o.data.kind === "black_hole") {
+    // Stop on the far side, looking back toward the Sun, so the stars we have
+    // loaded sit behind the black hole and get bent by it. Those stars are
+    // very faint from out here, so open up the "exposure" too.
+    fly.flyTo(o.position, DeepSky.viewDistance(o), o.position.clone().normalize());
+    const needed = o.position.length() > 10000 ? 13 : 11;
+    if (limitMag < needed) setLimit(needed);
+    statusEl.textContent = `Raised the faintest magnitude to ${limitMag} so distant stars show behind the black hole.`;
+  } else {
+    fly.flyTo(o.position, DeepSky.viewDistance(o));
+  }
+  selectedObject = o;
 }
 
 // ---------- Info box and clicking ----------
 
 function showInfo(i: number | null) {
+  if (i === null && selectedObject) {
+    infoEl.innerHTML = DeepSky.infoHtml(selectedObject, camera);
+    infoEl.hidden = false;
+    return;
+  }
   if (i === null || !table) {
     infoEl.hidden = true;
     return;
@@ -152,11 +184,13 @@ radius.addEventListener("input", () => ($("radius-out").textContent = radius.val
 radius.addEventListener("change", () => loadStars(Number(radius.value)));
 
 const limit = $<HTMLInputElement>("limit");
-limit.addEventListener("input", () => {
-  limitMag = Number(limit.value);
+function setLimit(mag: number) {
+  limitMag = mag;
+  limit.value = String(mag);
   $("limit-out").textContent = limitMag.toFixed(1);
   if (points) points.material.uniforms.uLimitMag.value = limitMag;
-});
+}
+limit.addEventListener("input", () => setLimit(Number(limit.value)));
 
 $<HTMLInputElement>("labels").addEventListener("change", (e) => {
   labels.enabled = (e.target as HTMLInputElement).checked;
@@ -173,12 +207,19 @@ $<HTMLInputElement>("ascii").addEventListener("change", (e) => {
 
 $("home").addEventListener("click", () => {
   selected = 0;
+  setLimit(7);
   flyTo(new THREE.Vector3(0, 0, 0), 30);
 });
 
 let named: NamedStar[] = [];
 const search = $<HTMLInputElement>("search");
 search.addEventListener("change", async () => {
+  const obj = deepSky.find(search.value);
+  if (obj) {
+    search.blur();
+    visitObject(obj);
+    return;
+  }
   const q = search.value.trim().toLowerCase();
   const star = named.find((s) => s.name.toLowerCase() === q);
   if (!star) return;
@@ -194,10 +235,12 @@ search.addEventListener("change", async () => {
   if (selected === -1) selected = null;
 });
 
-fetchNamedStars().then((list) => {
+Promise.all([fetchNamedStars(), fetchObjects()]).then(([list, objects]) => {
   named = list.sort((a, b) => a.name.localeCompare(b.name));
-  $("star-names").innerHTML = named.map((s) => `<option value="${s.name}"></option>`).join("");
-}).catch(() => {});
+  deepSky.set(objects);
+  const names = [...objects.map((o) => o.name), ...named.map((s) => s.name)];
+  $("star-names").innerHTML = names.map((n) => `<option value="${n}"></option>`).join("");
+}).catch((err) => console.error(err));
 
 // ---------- Render loop ----------
 
@@ -212,7 +255,11 @@ renderer.setAnimationLoop((time) => {
   if (asciiMode) {
     ascii.render(scene, camera);
   } else {
-    renderer.render(scene, camera);
+    const lenses = deepSky.objects
+      .filter((o) => o.data.kind === "black_hole")
+      .map((o) => ({ position: o.position, massMsun: o.data.mass_msun ?? 1 }));
+    // Draw through the lensing pass if a black hole is on screen, otherwise normally.
+    if (!lensing.render(scene, camera, lenses)) renderer.render(scene, camera);
   }
   labelRenderer.render(scene, camera);
 });
