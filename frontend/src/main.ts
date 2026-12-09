@@ -4,7 +4,8 @@
 import * as THREE from "three";
 import { AsciiEffect } from "three/addons/effects/AsciiEffect.js";
 import { CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
-import { DEMO_RADIUS_LY, fetchConstellations, fetchNamedStars, fetchObjects, fetchPlanets, fetchStars, isDemo, type NamedStar } from "./api";
+import { DEMO_RADIUS_LY, fetchConstellations, fetchNamedStars, fetchObjects, fetchPlanets, fetchSkyBands, fetchStars, isDemo, type NamedStar, type SkyBand } from "./api";
+import { SkyBackdrop } from "./sky";
 import { createConstellationLines } from "./constellations";
 import { planetLine, planetsByStar, type Planet } from "./planets";
 import { PlanetMarkers } from "./planetMarkers";
@@ -94,6 +95,39 @@ function markPlanetStars() {
 // Step 3: nebulas and black holes.
 const deepSky = new DeepSky((o) => visitObject(o));
 scene.add(deepSky.group);
+
+// The sky backdrop: real all-sky telescope surveys (see sky.ts and backend/app/sky.py).
+const skyBackdrop = new SkyBackdrop();
+scene.add(skyBackdrop.mesh);
+let skyBands: SkyBand[] = [];
+/** The band you picked, or null for "Off". Hologram mode hides it, since a pyramid needs a black background. */
+let skyChoice: SkyBand | null = null;
+const skySelect = document.getElementById("sky") as HTMLSelectElement;
+
+async function chooseSky(id: string) {
+  const band = skyBands.find((b) => b.id === id) ?? null;
+  skySelect.value = band?.id ?? "";
+  document.getElementById("sky-about")!.textContent = band?.about ?? "";
+  if (!band) {
+    skyChoice = null;
+    await skyBackdrop.show(null);
+    return;
+  }
+  statusEl.textContent = `Loading the ${band.label.toLowerCase()} sky. The first time, NASA builds the map, which can take a minute…`;
+  try {
+    await skyBackdrop.show(band);
+    skyChoice = band;
+    statusEl.textContent = `Showing the ${band.label.toLowerCase()} sky from NASA's SkyView.`;
+  } catch {
+    // Keep whatever sky was showing before.
+    console.warn(`No ${band.id} sky: NASA's SkyView didn't answer, or the backend is offline`);
+    if (skyChoice) await skyBackdrop.show(skyChoice);
+    skySelect.value = skyChoice?.id ?? "";
+    document.getElementById("sky-about")!.textContent = skyChoice?.about ?? "";
+    statusEl.textContent = `Couldn't get the ${band.label.toLowerCase()} sky from NASA's SkyView. Try again in a while.`;
+  }
+}
+
 const lensing = new LensingPass(renderer);
 
 // Step 4: Pepper's ghost hologram mode.
@@ -188,6 +222,8 @@ function visitObject(o: PlacedObject) {
     // loaded sit behind the black hole and get bent by it. Those stars are
     // very faint from out here, so open up the "exposure" too.
     fly.flyTo(o.position, DeepSky.viewDistance(o), o.position.clone().normalize());
+    // A real sky behind the black hole gives the lensing something to bend.
+    if (!skyChoice && skyBands.some((b) => b.id === "visible")) void chooseSky("visible");
     const needed = o.position.length() > 10000 ? 13 : 11;
     if (limitMag < needed) {
       setLimit(needed);
@@ -501,6 +537,23 @@ Promise.all([fetchNamedStars(), fetchObjects()]).then(([list, objects]) => {
   if (location.hash.length > 1) firstLoad.then(() => goTo(decodeURIComponent(location.hash.slice(1))));
 }).catch((err) => console.error(err));
 
+// ---------- Sky backdrop panel ----------
+
+if (isDemo) {
+  // The online demo has no backend to ask NASA for the sky.
+  document.getElementById("sky-controls")!.hidden = true;
+} else {
+  fetchSkyBands()
+    .then((bands) => {
+      skyBands = bands;
+      for (const b of bands) skySelect.append(new Option(b.label, b.id));
+    })
+    .catch((err) => console.error(err));
+}
+skySelect.addEventListener("change", () => void chooseSky(skySelect.value));
+const skyBright = document.getElementById("sky-bright") as HTMLInputElement;
+skyBright.addEventListener("input", () => (skyBackdrop.brightness = Number(skyBright.value)));
+
 // ---------- Render loop ----------
 
 const timer = new THREE.Timer();
@@ -515,6 +568,8 @@ renderer.setAnimationLoop((time) => {
   const lenses = deepSky.objects
     .filter((o) => o.data.kind === "black_hole")
     .map((o) => ({ position: o.position, massMsun: o.data.mass_msun ?? 1 }));
+  skyBackdrop.mesh.visible = skyChoice !== null && !hologramMode;
+  skyBackdrop.follow(camera);
   if (hologramMode) {
     hologram.render(scene, fly.focus, camera.position, dt, lenses);
   } else if (asciiMode) {

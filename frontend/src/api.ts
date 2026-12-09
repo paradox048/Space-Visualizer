@@ -176,3 +176,16 @@ export interface ConstellationColumns {
 export function fetchConstellations(): Promise<ConstellationColumns> {
   return getJson<ConstellationColumns>("/api/constellations");
 }
+
+/** An all-sky backdrop from GET /api/sky: a real telescope survey. */
+export interface SkyBand {
+  id: string;
+  label: string;
+  about: string;
+  /** A JPEG map: x is right ascension (0h at the left), y is declination (+90 at the top). */
+  image: string;
+}
+
+export function fetchSkyBands(): Promise<SkyBand[]> {
+  return getJson<SkyBand[]>("/api/sky");
+}

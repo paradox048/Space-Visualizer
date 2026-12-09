@@ -10,11 +10,12 @@ Fly through a 3D map of over 100,000 real stars, nebulas and black holes, built 
 - **Fly anywhere.** A camera written from scratch (yaw and pitch, cross products, eased flights), with mouse, keyboard and touch controls, search, and links that open at an object (`#Betelgeuse`).
 - **Nebulas and black holes.** NASA pictures of 9 nebulas, given made-up depth as clouds of glowing dots, and 5 real black holes drawn with a gravitational lensing shader based on the point-lens equation.
 - **Live data.** NASA's Astronomy Picture of the Day, and known exoplanets from the NASA Exoplanet Archive, with rings around their stars.
+- **The real sky behind it all.** Whole-sky maps from NASA's SkyView in visible light, infrared, X-ray and radio, read from FITS files with astropy and painted on a ball around the camera. Black holes bend it.
 - **Your own pictures.** Load a telescope photo, type where it is in the sky, and it appears in 3D.
 - **Hologram mode.** Four views laid out for a Pepper's ghost pyramid, a printable cutting template, and a hands-free tour. See [docs/hologram.md](docs/hologram.md).
 - **ASCII art mode**, constellation lines, and a phone-friendly layout.
 
-**Tech:** Python, FastAPI, pandas, NumPy, astropy, httpx and pytest on the backend. TypeScript, three.js, GLSL shaders, Vite and Vitest on the frontend. GitHub Actions runs both test suites on every pull request.
+**Tech:** Python, FastAPI, pandas, NumPy, astropy, Pillow, httpx and pytest on the backend. TypeScript, three.js, GLSL shaders, Vite and Vitest on the frontend. GitHub Actions runs both test suites on every pull request.
 
 ## How it works
 
@@ -89,6 +90,7 @@ Other commands, all from the `frontend` folder:
 - Nebulas are a photo plus a cloud of glowing dots around it, so they still look like gas from the side (and in the hologram's side views). Nebulas have pink labels and black holes have orange ones. Click a label, or type a name like "Orion Nebula" or "Gaia BH1", to fly there.
 - "Load stars within" sets how big a bubble of space to load (bigger is slower).
 - "Faintest visible magnitude" works like the exposure on a camera.
+- "Sky backdrop" puts a real telescope survey of the whole sky behind everything: visible light, infrared (dust), X-ray (hot gas) or radio. The first time you pick one, the backend asks NASA's SkyView to build the map, which can take a minute; after that it's cached in `backend/data/sky/`. Flying to a black hole turns on the visible sky so the lensing has something to bend. Hologram mode hides it, since the pyramid needs a black background.
 - "Hologram mode" draws four views for a Pepper's ghost pyramid. Press H, or "Hide this panel", to hide the panel; the dim ☰ button in the corner brings it back. "Tour" flies somewhere new every 20 seconds, so the pyramid runs hands-free. See [docs/hologram.md](docs/hologram.md) to build the pyramid.
 - "Constellation lines" draws the usual stick figures between the real stars, in 3D. From the Sun they look normal; fly a few hundred light years away and they come apart, because the stars in a constellation are at very different distances.
 - Stars with known planets have a small green ring around them (untick "Ring stars with known planets" to hide them), and list their planets in the info box (name, size or mass, how long a year is there, and when it was found). Try Ran (epsilon Eridani), Pollux or Fomalhaut.
@@ -142,6 +144,8 @@ Run `npm run build` again afterwards, so `frontend/dist` is the normal app again
 | `GET /api/objects/{id}/image` | A picture of a nebula from NASA's image library, downloaded once and cached in `backend/data/images/` |
 | `GET /api/planets` | Known exoplanets around stars in the catalog, as parallel arrays (`star_id`, `name`, `period_days`, ...) |
 | `GET /api/constellations` | Constellation stick figures as pairs of real stars with `x, y, z` |
+| `GET /api/sky` | The sky backdrops you can pick (visible, infrared, X-ray, radio) |
+| `GET /api/sky/{band}` | A whole-sky JPEG map from NASA's SkyView: x is RA (0h at the left), y is Dec (+90 at the top). Built once, then cached |
 | `GET /api/place?ra=&dec=&dist_ly=` | Where a sky position is in 3D (`x, y, z`), for placing your own pictures |
 | `GET /api/apod?date=` | NASA's Astronomy Picture of the Day (today if no date), cached in `backend/data/apod/` |
 
@@ -183,6 +187,11 @@ Step 5, live data:
 - `backend/app/place.py` and `frontend/src/ownPicture.ts`: reading a file in the browser without uploading it (a `blob:` address), and reusing the backend's astropy code so your picture lines up with the catalog.
 - `frontend/src/apod.ts`: building HTML safely from someone else's text, and only fetching when the card is opened.
 
+The sky backdrop:
+
+- `backend/app/sky.py`: downloading FITS files (the telescope file format), using the WCS in their header to find which pixel looks where, resampling onto a plain RA/Dec map, an asinh stretch, and combining three filters into one colour picture.
+- `frontend/src/sky.ts`: a ball that moves with the camera so it looks infinitely far away, and a shader that turns each viewing direction into RA and Dec.
+
 ## Try this yourself
 
 Each step has code challenges with tests:
@@ -190,6 +199,7 @@ Each step has code challenges with tests:
 - Step 2: `frontend/challenges/step2/README.md` (`npm run challenge step2`)
 - Step 3: `backend/challenges/step3/README.md` (`python -m pytest challenges/step3`), then `frontend/challenges/step3/README.md` (`npm run challenge step3`)
 - Step 4: `frontend/challenges/step4/README.md` (`npm run challenge step4`), which ends with building the pyramid
+- Sky backdrop: `backend/challenges/sky/README.md` (`python -m pytest challenges/sky`), then `frontend/challenges/sky/README.md` (`npm run challenge sky`)
 
 The ideas below are more open-ended.
 
@@ -207,6 +217,7 @@ All four steps of the plan are done, and step 5 has started:
 
 - Done: live data. NASA's Astronomy Picture of the Day is in the panel, and stars with known exoplanets list them in the info box.
 - Done: phone support, so the hologram can run on a phone lying flat (touch controls and a button to hide the panel).
+- Done: the real sky. Whole-sky telescope surveys from NASA's SkyView behind everything, in four bands.
 - Done: your own pictures. Place a photo you took in the 3D map, and nebulas (yours and the built-in ones) get a cloud of glowing dots, so they look 3D from every side.
 - Next: Gaia DR3 instead of HYG. Over a billion stars, loaded in chunks as you fly.
 - Next: a Looking Glass display, for real depth without glasses.
@@ -218,3 +229,4 @@ See [docs/overnight-log.md](docs/overnight-log.md) for what was built on the nig
 - Star data: the [HYG database](https://github.com/astronexus/HYG-Database) by David Nash (CC BY-SA 4.0).
 - Constellation lines: [d3-celestial](https://github.com/ofrohn/d3-celestial) by Olaf Frohn (BSD 3-clause, see `backend/app/static_data/LICENSE-d3-celestial.txt`).
 - Pictures and data from NASA's Image and Video Library, Astronomy Picture of the Day and the NASA Exoplanet Archive.
+- Sky backdrops from [NASA's SkyView](https://skyview.gsfc.nasa.gov): the Mellinger all-sky mosaic (Axel Mellinger), IRIS/IRAS 100 micron, the ROSAT All-Sky Survey and the Haslam 408 MHz survey.
