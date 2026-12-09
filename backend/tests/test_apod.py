@@ -86,3 +86,12 @@ def test_endpoint_is_503_when_nasa_is_unreachable(tmp_path, monkeypatch):
     monkeypatch.setattr(apod, "get_apod", functools.partial(apod.get_apod, cache_dir=tmp_path))
     with TestClient(app) as client:
         assert client.get("/api/apod").status_code == 503
+
+
+def test_a_cached_yesterday_does_not_hide_today(tmp_path, monkeypatch):
+    today = apod.apod_today()
+    yesterday = today - timedelta(days=1)
+    (tmp_path / f"{yesterday.isoformat()}.json").write_text(json.dumps({**ENTRY, "date": yesterday.isoformat()}))
+    calls = fake_nasa(monkeypatch, lambda r: httpx.Response(200, json={**ENTRY, "date": today.isoformat()}))
+    assert apod.get_apod(cache_dir=tmp_path)["date"] == today.isoformat()
+    assert len(calls) == 1
