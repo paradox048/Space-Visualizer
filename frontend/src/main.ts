@@ -308,14 +308,14 @@ renderer.setAnimationLoop((time) => {
   if (table && frame++ % 10 === 0) labels.update(table, camera, limitMag);
   if (hologramMode) infoEl.hidden = true;
   else showInfo(hovered ?? selected);
+  const lenses = deepSky.objects
+    .filter((o) => o.data.kind === "black_hole")
+    .map((o) => ({ position: o.position, massMsun: o.data.mass_msun ?? 1 }));
   if (hologramMode) {
-    hologram.render(scene, fly.focus, camera.position, dt);
+    hologram.render(scene, fly.focus, camera.position, dt, lenses);
   } else if (asciiMode) {
     ascii.render(scene, camera);
   } else {
-    const lenses = deepSky.objects
-      .filter((o) => o.data.kind === "black_hole")
-      .map((o) => ({ position: o.position, massMsun: o.data.mass_msun ?? 1 }));
     // Draw through the lensing pass if a black hole is on screen, otherwise normally.
     if (!lensing.render(scene, camera, lenses)) renderer.render(scene, camera);
   }
