@@ -54,6 +54,7 @@ Other commands, all from the `frontend` folder:
 - Nebulas have pink labels and black holes have orange ones. Click a label, or type a name like "Orion Nebula" or "Gaia BH1", to fly there.
 - "Load stars within" sets how big a bubble of space to load (bigger is slower).
 - "Faintest visible magnitude" works like the exposure on a camera.
+- "Hologram mode" draws four views for a Pepper's ghost pyramid. Press H to hide the panel. See [docs/hologram.md](docs/hologram.md) to build the pyramid.
 - "ASCII art mode" redraws the whole scene as text characters, coloured like the stars. It's slower, so load fewer stars if it stutters.
 
 One unit in the scene is one light year, and the Sun is at the centre. The circular grid lies in the plane of Earth's equator, with the north celestial pole straight up.
@@ -88,6 +89,13 @@ Step 3, nebulas and black holes:
 
 - `backend/app/objects.py`: the hand-picked list, written in astronomers' notation (`"05h35m17s"`), and the Schwarzschild radius formula.
 - `backend/app/images.py`: calling a real web API (NASA's), and caching the answer on disk.
+Step 4, the hologram:
+
+- `frontend/src/hologram/layout.ts`: where the four views go, and the 45-degree pyramid maths that also makes the cutting template.
+- `frontend/src/hologram/hologram.ts`: rendering the scene four times into off-screen pictures, then laying them out turned in a plus shape.
+
+Also step 3:
+
 - `frontend/src/lens.ts` then `src/lensing.ts`: the lens equation in TypeScript, then the same maths as a shader that bends the whole picture. Fly to Gaia BH1 to see it: the bubble of stars around the Sun gets wrapped into a ring.
 
 ## Try this yourself
@@ -96,6 +104,7 @@ Each step has code challenges with tests:
 
 - Step 2: `frontend/challenges/step2/README.md` (`npm run challenge step2`)
 - Step 3: `backend/challenges/step3/README.md` (`python -m pytest challenges/step3`), then `frontend/challenges/step3/README.md` (`npm run challenge step3`)
+- Step 4: `frontend/challenges/step4/README.md` (`npm run challenge step4`), which ends with building the pyramid
 
 The ideas below are more open-ended.
 
@@ -109,4 +118,8 @@ The ideas below are more open-ended.
 
 ## What's next
 
-Step 4 is the Pepper's ghost hologram: a mode that draws four views of the scene around a black centre, and a clear plastic pyramid that sits on the screen.
+All four steps of the plan are done. Ideas for a step 5:
+
+- A Looking Glass display for real depth without glasses.
+- Gaia DR3 instead of HYG: over a billion stars, loaded in chunks as you fly.
+- Live data, such as NASA's Astronomy Picture of the Day, or newly found exoplanets around the stars you visit.
