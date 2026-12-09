@@ -17,7 +17,7 @@ import httpx
 import numpy as np
 import pandas as pd
 
-from .data import DATA_DIR
+from .data import DATA_DIR, write_atomically
 
 TAP_URL = "https://exoplanetarchive.ipac.caltech.edu/TAP/sync"
 QUERY = (
@@ -43,10 +43,7 @@ def download_planets(path: Path = PLANETS_CSV, max_age_days: float = MAX_AGE_DAY
     except (httpx.HTTPError, ValueError) as err:
         print(f"Could not download exoplanets: {err}")
         return path if path.exists() else None  # an old copy beats nothing
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".part")
-    tmp.write_text(resp.text, encoding="utf-8")
-    tmp.replace(path)
+    write_atomically(path, resp.text.encode("utf-8"))
     return path
 
 

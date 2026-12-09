@@ -5,6 +5,8 @@ of ~120,000 stars. It already has x/y/z columns, but we compute positions
 ourselves with astropy so you can see how sky coordinates become 3D points.
 """
 
+import os
+import tempfile
 from pathlib import Path
 
 import astropy.units as u
@@ -23,6 +25,27 @@ PARSEC_TO_LY = 3.26156
 
 # HYG uses 100000 pc as a placeholder for "distance unknown".
 UNKNOWN_DISTANCE_PC = 100_000
+
+
+def write_atomically(path: Path, content: bytes) -> None:
+    """Write a file so that nobody ever sees half of it.
+
+    We write to a temporary file in the same folder, then rename it over the
+    real name in one step. Each call gets its own temporary name, so two
+    requests saving the same file at once can't trip over each other.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=path.name + ".", suffix=".part")
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(content)
+        os.replace(tmp, path)
+    except OSError:
+        # On Windows the rename fails if another request has the file open.
+        # Someone else has just saved the same thing, so that's fine.
+        Path(tmp).unlink(missing_ok=True)
+        if not path.exists():
+            raise
 
 
 def download_catalog(path: Path = RAW_CSV) -> Path:
