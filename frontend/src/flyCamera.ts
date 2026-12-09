@@ -102,9 +102,13 @@ export class FlyCamera {
     this.pitch = THREE.MathUtils.clamp(a.pitch, -MAX_PITCH, MAX_PITCH);
   }
 
-  /** Glide so we end up `viewDist` light years from `point`, facing it. */
-  flyTo(point: THREE.Vector3, viewDist = 3) {
-    const back = this.camera.position.clone().sub(point);
+  /**
+   * Glide so we end up `viewDist` light years from `point`, facing it.
+   * By default we stop on the side we're coming from; pass `side` (a
+   * direction from the point) to stop somewhere else.
+   */
+  flyTo(point: THREE.Vector3, viewDist = 3, side?: THREE.Vector3) {
+    const back = side ? side.clone() : this.camera.position.clone().sub(point);
     if (back.lengthSq() < 1e-9) back.set(0, 0, 1);
     back.setLength(viewDist);
     this.focus.copy(point);
