@@ -51,3 +51,9 @@ html, body { margin: 0; height: 100%; background: #000; color: #dfe6f0; overflow
 .object-label:hover { text-decoration: underline; }
 #info { max-width: 300px; }
 #info .about { color: #9fb0c8; display: inline-block; margin-top: 4px; }
+
+#holo-options { display: flex; flex-direction: column; gap: 4px; padding-left: 8px; border-left: 2px solid #2a3a55; }
+#holo-options[hidden] { display: none; }
+#pyramid-bottom { background: #0b1220; color: inherit; border: 1px solid #2a3a55; border-radius: 4px; padding: 4px 6px; }
+.small { font-size: 11px; color: #9fb0c8; margin: 2px 0; }
+#panel[hidden] { display: none; }
