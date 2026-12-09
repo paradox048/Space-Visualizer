@@ -14,6 +14,7 @@ import { DeepSky, type PlacedObject } from "./objects";
 import { LensingPass } from "./lensing";
 import { HologramRenderer } from "./hologram/hologram";
 import { pyramidFace, pyramidTemplateSvg } from "./hologram/layout";
+import { isTypingTarget } from "./keys";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const statusEl = $<HTMLParagraphElement>("status");
@@ -246,7 +247,7 @@ $("template").addEventListener("click", () => {
 });
 
 addEventListener("keydown", (e) => {
-  if ((e.target as HTMLElement).tagName === "INPUT") return;
+  if (isTypingTarget(e.target)) return;
   if (e.key.toLowerCase() === "h") $("panel").hidden = !$("panel").hidden;
 });
 

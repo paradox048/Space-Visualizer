@@ -10,6 +10,7 @@
 // write them into a rotation matrix, and give that to the camera.
 
 import * as THREE from "three";
+import { isTypingTarget } from "./keys";
 
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
 const MAX_PITCH = THREE.MathUtils.degToRad(89);
@@ -84,7 +85,7 @@ export class FlyCamera {
     }, { passive: false });
 
     addEventListener("keydown", (e) => {
-      if ((e.target as HTMLElement).tagName === "INPUT") return;
+      if (isTypingTarget(e.target)) return;
       this.keys.add(e.key.toLowerCase());
     });
     addEventListener("keyup", (e) => this.keys.delete(e.key.toLowerCase()));
