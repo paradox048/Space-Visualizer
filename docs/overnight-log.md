@@ -119,3 +119,11 @@ first. Changes:
 Advisor said **not** to code-split the bundle (most of it is three.js, and
 the warning doesn't fail anything). Tested in headless Chrome emulating a
 Pixel 7: drag and pinch move the view, hide/show works. Screenshot: `docs/phone-hologram.png`.
+Merged as #11.
+
+### README brought up to date
+
+"What's next" now says step 5 has started (live data and phone support are
+done; Gaia DR3 and Looking Glass are still to come) and links to this log. The
+lensing entry under "Things to read" moved into the step 3 section, where it
+belongs. "Try this yourself" is untouched.
