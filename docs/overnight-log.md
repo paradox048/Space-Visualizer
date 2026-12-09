@@ -166,3 +166,11 @@ A separate reviewer agent read everything changed tonight (`git diff 7150db1..HE
 4. **Lifting one finger after a pinch could count as a tap** and fly to a random star. A press that used two fingers is now never a tap.
 
 Re-ran every headless Chrome check from tonight after these fixes; all still pass.
+Merged as #15.
+
+## Where things stand
+
+- `main` has steps 1 to 4, plus step 5's live data (APOD, exoplanets) and phone support. CI runs on every PR.
+- Tests at the end of the night: backend `pytest` 25 passed, frontend `npm test` 29 passed, `npm run build` passes.
+- **Not tested from here** (this sandbox can't reach these): the real NASA APOD API, the NASA Exoplanet Archive download, nebula pictures from NASA's image library, and a real phone under a real pyramid. Worth trying once on your PC.
+- **Left for Derek on purpose:** Gaia DR3 and Looking Glass (see the README's "What's next"), and every challenge and "Try this yourself" exercise, which nobody touched.
