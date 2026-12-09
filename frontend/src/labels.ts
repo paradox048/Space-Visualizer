@@ -35,7 +35,8 @@ export class StarLabels {
       .map((it) => ({ it, m: apparentMagnitude(table.absmag[it.index], it.obj.position.distanceTo(camera.position)) }))
       .sort((a, b) => a.m - b.m);
     ranked.forEach(({ it, m }, rank) => {
-      it.obj.visible = this.enabled && rank < MAX_LABELS && m < limitMag - 1;
+      // Never label stars fainter than magnitude 6, even with the exposure turned up.
+      it.obj.visible = this.enabled && rank < MAX_LABELS && m < Math.min(limitMag - 1, 6);
     });
   }
 }

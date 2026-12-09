@@ -42,3 +42,27 @@ export function fetchStars(maxDistLy: number): Promise<StarColumns> {
 export function fetchNamedStars(maxDistLy = 1000): Promise<NamedStar[]> {
   return getJson<NamedStar[]>(`/api/stars/named?max_dist_ly=${maxDistLy}`);
 }
+
+/** A nebula or black hole from GET /api/objects (step 3). */
+export interface SkyObject {
+  id: string;
+  name: string;
+  kind: "nebula" | "black_hole";
+  about: string;
+  ra_hours: number;
+  dec_deg: number;
+  dist_ly: number;
+  x: number;
+  y: number;
+  z: number;
+  /** Nebulas only: rough width in light years, and a picture URL. */
+  size_ly?: number;
+  image?: string;
+  /** Black holes only. */
+  mass_msun?: number;
+  schwarzschild_km?: number;
+}
+
+export function fetchObjects(): Promise<SkyObject[]> {
+  return getJson<SkyObject[]>("/api/objects");
+}
