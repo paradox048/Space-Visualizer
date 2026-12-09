@@ -56,8 +56,12 @@ export class LensingPass {
   private material: THREE.ShaderMaterial;
   private tmp = new THREE.Vector3();
 
-  constructor(private renderer: THREE.WebGLRenderer) {
-    const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+  /**
+   * `fixedSize` is for drawing into an off-screen picture of a set size (the
+   * hologram's four views). Leave it out to follow the screen size.
+   */
+  constructor(private renderer: THREE.WebGLRenderer, private fixedSize?: THREE.Vector2) {
+    const size = fixedSize?.clone() ?? renderer.getDrawingBufferSize(new THREE.Vector2());
     this.target = new THREE.WebGLRenderTarget(size.x, size.y, { samples: 4 });
     this.material = new THREE.ShaderMaterial({
       vertexShader,
@@ -75,6 +79,7 @@ export class LensingPass {
   }
 
   setSize() {
+    if (this.fixedSize) return;
     const size = this.renderer.getDrawingBufferSize(new THREE.Vector2());
     this.target.setSize(size.x, size.y);
     this.material.uniforms.uResolution.value.copy(size);
@@ -84,8 +89,14 @@ export class LensingPass {
    * Draw the scene, bent by whichever black hole looks biggest right now.
    * Returns false (and draws nothing) if no black hole is big enough on screen
    * to matter, so the caller can just render normally.
+   * `output` is where the result goes: null for the screen, or an off-screen picture.
    */
-  render(scene: THREE.Scene, camera: THREE.PerspectiveCamera, lenses: Lens[]): boolean {
+  render(
+    scene: THREE.Scene,
+    camera: THREE.PerspectiveCamera,
+    lenses: Lens[],
+    output: THREE.WebGLRenderTarget | null = null,
+  ): boolean {
     const res = this.material.uniforms.uResolution.value as THREE.Vector2;
     let best: { x: number; y: number; shadow: number } | null = null;
 
@@ -114,7 +125,7 @@ export class LensingPass {
 
     this.renderer.setRenderTarget(this.target);
     this.renderer.render(scene, camera);
-    this.renderer.setRenderTarget(null);
+    this.renderer.setRenderTarget(output);
     this.renderer.render(this.quadScene, this.quadCamera);
     return true;
   }

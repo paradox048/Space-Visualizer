@@ -9,6 +9,7 @@
 
 import * as THREE from "three";
 import { hologramLayout, rotateAroundY } from "./layout";
+import { LensingPass, type Lens } from "../lensing";
 
 const RENDER_SIZE = 512;
 
@@ -25,8 +26,11 @@ export class HologramRenderer {
   private composite = new THREE.Scene();
   private compositeCamera = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1);
   private spin = 0;
+  /** Bends each view around a black hole, like the normal view does. */
+  private lensing: LensingPass;
 
   constructor(private renderer: THREE.WebGLRenderer) {
+    this.lensing = new LensingPass(renderer, new THREE.Vector2(RENDER_SIZE, RENDER_SIZE));
     for (let i = 0; i < 4; i++) {
       const target = new THREE.WebGLRenderTarget(RENDER_SIZE, RENDER_SIZE, { samples: 4 });
       const quad = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: target.texture }));
@@ -39,8 +43,9 @@ export class HologramRenderer {
   /**
    * Draw one frame. `focus` is what floats in the pyramid; `eye` is where the
    * main camera is, which sets the starting angle and how close we are.
+   * `lenses` are the black holes, so each view can bend light around them.
    */
-  render(scene: THREE.Scene, focus: THREE.Vector3, eye: THREE.Vector3, dt: number) {
+  render(scene: THREE.Scene, focus: THREE.Vector3, eye: THREE.Vector3, dt: number, lenses: Lens[] = []) {
     if (this.spinning) this.spin += this.spinSpeed * dt;
 
     // Our offset from the focus point. If we're right on top of it, back off a bit.
@@ -53,6 +58,11 @@ export class HologramRenderer {
       const [x, y, z] = rotateAroundY(offset.x, offset.y, offset.z, this.spin + (i * Math.PI) / 2);
       this.viewCamera.position.set(focus.x + x, focus.y + y, focus.z + z);
       this.viewCamera.lookAt(focus);
+      // three.js only refreshes a camera's matrices when it draws with it. The
+      // lensing pass projects the black hole with this camera first, so do it now.
+      this.viewCamera.updateMatrixWorld();
+      // Through the lensing shader if a black hole is in view, otherwise plainly.
+      if (this.lensing.render(scene, this.viewCamera, lenses, this.targets[i])) continue;
       this.renderer.setRenderTarget(this.targets[i]);
       this.renderer.clear();
       this.renderer.render(scene, this.viewCamera);
