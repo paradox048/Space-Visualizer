@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { AsciiEffect } from "three/addons/effects/AsciiEffect.js";
 import { CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
-import { fetchConstellations, fetchNamedStars, fetchObjects, fetchPlanets, fetchStars, type NamedStar } from "./api";
+import { DEMO_RADIUS_LY, fetchConstellations, fetchNamedStars, fetchObjects, fetchPlanets, fetchStars, isDemo, type NamedStar } from "./api";
 import { createConstellationLines } from "./constellations";
 import { planetLine, planetsByStar, type Planet } from "./planets";
 import { PlanetMarkers } from "./planetMarkers";
@@ -29,6 +29,16 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const statusEl = $<HTMLParagraphElement>("status");
 const infoEl = $<HTMLDivElement>("info");
 const radius = $<HTMLInputElement>("radius");
+
+// The online demo (VITE_DEMO=1) has no backend, only a snapshot of one bubble
+// of stars. Lock the radius to it and hide what needs the live server.
+if (isDemo) {
+  radius.disabled = true;
+  $("own").hidden = true;
+  $("apod").hidden = true;
+  $("demo-radius").textContent = String(DEMO_RADIUS_LY);
+  $("demo-note").hidden = false;
+}
 
 // ---------- Scene, camera, renderers ----------
 // One scene unit = one light year.
@@ -112,6 +122,7 @@ let starsStatus = "";
 let loadRequest = 0;
 
 async function loadStars(radiusLy: number) {
+  if (isDemo) radiusLy = DEMO_RADIUS_LY; // the demo only has this one bubble
   const request = ++loadRequest;
   radius.value = String(radiusLy);
   $("radius-out").textContent = String(radiusLy);
@@ -144,7 +155,9 @@ async function loadStars(radiusLy: number) {
     statusEl.textContent = starsStatus;
   } catch (err) {
     console.error(err);
-    statusEl.textContent = "Could not reach the backend. Is uvicorn running on port 8000?";
+    statusEl.textContent = isDemo
+      ? "Could not load the demo's star data. Try reloading the page."
+      : "Could not reach the backend. Is uvicorn running on port 8000?";
   }
 }
 
@@ -369,7 +382,7 @@ $("home").addEventListener("click", () => {
   setHash(null);
 });
 
-setupApod($<HTMLDetailsElement>("apod"), $("apod-body"));
+if (!isDemo) setupApod($<HTMLDetailsElement>("apod"), $("apod-body"));
 
 let named: NamedStar[] = [];
 const search = $<HTMLInputElement>("search");

@@ -291,3 +291,21 @@ it ("Run the backend on Windows" onwards, including "Try this yourself" and
 "Things to read in the code") is unchanged. The status line now announces
 changes to screen readers (`aria-live`), the 3D view has a label, and the
 panel shows a clear outline for keyboard focus.
+Merged as #23.
+
+### An online demo for GitHub Pages (built, not published)
+
+Pages can't run the backend, so the demo is the frontend built with
+`VITE_DEMO=1` plus a snapshot of the API. `backend/app/demo_export.py` asks
+the real endpoints once (through FastAPI's TestClient) and saves stars and
+named stars within 300 ly, the nebulas and black holes, exoplanets,
+constellation lines and the nebula pictures. Anything it can't fetch is left
+out instead of failing. In the frontend every API path goes through
+`apiUrl` in `api.ts`, which points at `demo-data/` in the demo; the radius
+slider is locked there, APOD and "Place your own picture" are hidden, and a
+note links to the repository. `vite.config.ts` reads `VITE_BASE` because
+Pages serves the site from `/<repository name>/`. The workflow
+(`.github/workflows/pages.yml`) only runs when started by hand, and Pages
+isn't turned on, so nothing is published. 4 backend and 4 frontend tests,
+none of them use the network. Checked in headless Chrome, served from
+`/Space-Visualizer/`: 21,867 stars load, `#Sirius` works, no failed requests.
