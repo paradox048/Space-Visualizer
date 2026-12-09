@@ -102,3 +102,20 @@ Checked the archive's column names against its documentation
 (`pl_name, hostname, hip_name, hd_name, pl_orbper, pl_rade, pl_bmasse, disc_year, discoverymethod`
 are all in `pscomppars`). 8 backend tests and 3 frontend tests; checked in headless
 Chrome with a small test file (Ran shows "eps Eri b"). **Not tested against the real archive**, which this sandbox can't reach.
+Merged as #10.
+
+### Using it on a phone
+
+`docs/hologram.md` says to open the app on a phone lying flat, but the phone
+flow didn't work: the camera only understood a mouse and keys, and the panel
+could only be hidden with the H key. The advisor called the panel a bug to fix
+first. Changes:
+
+- "Hide this panel (H)" button, and a dim ☰ corner button to bring it back.
+- Touch controls in `flyCamera.ts`, in their own section (the mouse code and everything the step 2 challenges point to are unchanged): one finger turns, pinch moves, two fingers slide, tap still flies to a star. `twoFingerChange` is a small tested helper.
+- The panel scrolls on short screens and is narrower on phones; the info box is capped in height.
+- In hologram mode a tap no longer picks a star, because the screen shows the four views, not the normal camera.
+
+Advisor said **not** to code-split the bundle (most of it is three.js, and
+the warning doesn't fail anything). Tested in headless Chrome emulating a
+Pixel 7: drag and pinch move the view, hide/show works. Screenshot: `docs/phone-hologram.png`.
