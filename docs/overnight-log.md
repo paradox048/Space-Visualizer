@@ -248,3 +248,22 @@ Merged as #19.
 - New since part 1: 3D nebula clouds, rings around stars with planets, and placing your own picture.
 - Still **not tested from here**: anything that needs NASA's or the exoplanet archive's servers, and a real phone and pyramid.
 - Still left for Derek on purpose: Gaia DR3, Looking Glass, the accretion disk (his shader exercise), and every challenge and "Try this yourself" item.
+
+## Part 3 (9 December, afternoon)
+
+Derek said "continue". From here on, commits are authored by Derek with no
+Claude trailers, as he asked. The design-doc advisor ranked the next work:
+one-command production mode, constellation lines, a README refresh for his
+portfolio, and a static demo build (built but not published, since making
+anything public is his call). It rejected galaxies (they're past the camera's
+100,000 ly far plane and overlap a step 3 bonus) and anything over 1,000 ly
+(that's Gaia's job, which is Derek's).
+
+### Run everything from one command
+
+If `frontend/dist` exists, the backend now serves it at `/`, after all the
+`/api` routes so the API still wins. So `npm run build` once, then
+`uvicorn app.main:app`, and http://127.0.0.1:8000 is the whole app. The
+folder can be changed with the `FRONTEND_DIST` environment variable. 2 new
+tests (site served with the API intact, and API-only when there's no build).
+Checked in headless Chrome against uvicorn alone: `#Sirius` loads and flies there.

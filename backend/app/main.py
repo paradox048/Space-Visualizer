@@ -3,15 +3,21 @@
 Run from the backend folder:
     uvicorn app.main:app --reload
 Then open http://127.0.0.1:8000/docs to try the endpoints in your browser.
+
+If the frontend has been built (`npm run build` in frontend/), this server
+also serves it, so http://127.0.0.1:8000 is the whole app from one command.
 """
 
+import os
 from contextlib import asynccontextmanager
+from pathlib import Path
 from datetime import date
 
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from . import apod
 from .data import load_stars
@@ -153,3 +159,25 @@ def place_in_3d(
         return place(ra, dec, dist_ly)
     except ValueError as err:
         raise HTTPException(400, str(err))
+
+
+# ---------- The built frontend ----------
+
+# Where `npm run build` puts the finished site. Set FRONTEND_DIST to use another folder.
+FRONTEND_DIST = Path(os.environ.get("FRONTEND_DIST", Path(__file__).resolve().parents[2] / "frontend" / "dist"))
+
+
+def mount_frontend(target: FastAPI, dist: Path) -> bool:
+    """Serve the built frontend at / if it exists. Returns whether it did.
+
+    This has to come after every /api route: FastAPI checks routes in order,
+    and the site at / would otherwise answer for everything.
+    """
+    if not (dist / "index.html").is_file():
+        return False
+    target.mount("/", StaticFiles(directory=dist, html=True), name="frontend")
+    return True
+
+
+if mount_frontend(app, FRONTEND_DIST):
+    print(f"Serving the built frontend from {FRONTEND_DIST}")
