@@ -17,6 +17,7 @@ from . import apod
 from .data import load_stars
 from .images import get_image
 from .planets import load_planets, planets_columns
+from .place import place
 from .objects import BY_ID, objects_table
 
 STATE: dict[str, pd.DataFrame] = {}
@@ -139,3 +140,16 @@ def planets():
             return planets_columns(table)
         STATE["planets"] = table
     return planets_columns(STATE["planets"])
+
+
+@app.get("/api/place")
+def place_in_3d(
+    ra: str = Query(..., description='Right ascension, like "05h35m17s" or hours as a number'),
+    dec: str = Query(..., description='Declination, like "-05d23m28s" or degrees as a number'),
+    dist_ly: float = Query(..., gt=0, le=1e7, description="Distance in light years"),
+):
+    """Where a sky position is in 3D, for placing your own pictures."""
+    try:
+        return place(ra, dec, dist_ly)
+    except ValueError as err:
+        raise HTTPException(400, str(err))

@@ -208,3 +208,34 @@ the grid and labels. They're rebuilt whenever the star bubble or the planet
 list changes, and found by catalog id, not row number (the lesson from #13).
 New `src/planetMarkers.ts`, 2 tests. Checked in headless Chrome with a test
 planet file: Ran gets its ring, and the checkbox hides it.
+Merged as #18.
+
+### Place your own picture
+
+The original goal starts with "intake images ... from telescopes", and
+nothing did that yet. A folded "Place your own picture" section in the panel
+takes a photo file, a name, RA and Dec (astronomers' notation or plain
+numbers), the distance and the width in light years. The picture then
+appears in 3D like the built-in nebulas, with the same 3D cloud, and you can
+search for it.
+
+- The file never leaves the browser (a `blob:` address). It lasts until you reload, so there's nothing to store or clean up.
+- Decided by me, not the advisor: the advisor suggested converting RA/Dec in TypeScript, but writing that conversion and the `"05h35m17s"` parsing by hand is exactly Derek's backend step 3 challenges 1 and 2. So the frontend asks a new backend endpoint, `GET /api/place`, which uses astropy like the rest of the backend (`app/place.py`). Nothing from the challenges is solved.
+- The tour skips your own pictures. Names you type are escaped in the info box.
+
+Tests: 3 backend (both ways of writing a position agree, the result matches
+the Orion Nebula's catalog position, and bad input gives 400 or 422) and 4
+frontend. Checked in headless Chrome: a bad position shows the reason, and a
+good one places the picture and flies there. Screenshot: `docs/own-picture.png`.
+
+### Second independent review (part 2's code)
+
+A fresh reviewer read `git diff da387c6..HEAD`. Fixed before merging #19:
+
+1. **The type check failed** on the new `ownPicture.test.ts`, which would have broken `npm run build`. CI caught it too (red frontend job on #19). Fixed the mock's type.
+2. **`/api/place` gave a 500 for `nan` or `inf`**, which `float()` accepts. Plain numbers are now range-checked (RA 0 to 24 h, Dec -90 to 90), so they get a 400. Tests added.
+3. **Cloud colours were washed out:** photo pixels are sRGB but were used as linear colours. Now converted.
+4. **A picture placed before the object list loaded got wiped** when the list arrived. Your own pictures are now kept.
+
+Not changed, on purpose: the `blob:` address of your picture isn't freed
+until reload (it's needed if the objects are rebuilt).
