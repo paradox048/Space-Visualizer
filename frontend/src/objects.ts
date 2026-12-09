@@ -7,6 +7,11 @@ import { equatorialToScene } from "./astro";
 import { visualHorizonLy } from "./lens";
 import { nebulaCloud, pixelUnder } from "./nebulaCloud";
 
+/** Make text safe to put inside innerHTML (your own pictures have names you typed). */
+function escapeHtml(text: string) {
+  return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
 export interface PlacedObject {
   data: SkyObject;
   position: THREE.Vector3;
@@ -170,21 +175,25 @@ export class DeepSky {
   set(list: SkyObject[]) {
     this.group.clear();
     this.objects.length = 0;
-    for (const data of list) {
-      const position = new THREE.Vector3(...equatorialToScene(data.x, data.y, data.z));
-      const placed = { data, position };
-      this.objects.push(placed);
-      this.group.add(data.kind === "nebula" ? makeNebula(data, position) : makeBlackHole(data, position));
+    for (const data of list) this.add(data);
+  }
 
-      const el = document.createElement("div");
-      el.className = `object-label ${data.kind}`;
-      el.textContent = (data.kind === "nebula" ? "☁ " : "● ") + data.name;
-      el.addEventListener("pointerdown", (e) => e.stopPropagation());
-      el.addEventListener("click", () => this.onPick(placed));
-      const label = new CSS2DObject(el);
-      label.position.copy(position);
-      this.group.add(label);
-    }
+  /** Place one object (a nebula, a black hole, or your own picture) and its label. */
+  add(data: SkyObject): PlacedObject {
+    const position = new THREE.Vector3(...equatorialToScene(data.x, data.y, data.z));
+    const placed = { data, position };
+    this.objects.push(placed);
+    this.group.add(data.kind === "nebula" ? makeNebula(data, position) : makeBlackHole(data, position));
+
+    const el = document.createElement("div");
+    el.className = `object-label ${data.kind}`;
+    el.textContent = (data.kind === "nebula" ? "☁ " : "● ") + data.name;
+    el.addEventListener("pointerdown", (e) => e.stopPropagation());
+    el.addEventListener("click", () => this.onPick(placed));
+    const label = new CSS2DObject(el);
+    label.position.copy(position);
+    this.group.add(label);
+    return placed;
   }
 
   find(name: string): PlacedObject | undefined {
@@ -198,7 +207,7 @@ export class DeepSky {
   }
 
   static infoHtml(o: PlacedObject, camera: THREE.Camera): string {
-    const d = o.data;
+    const d = { ...o.data, name: escapeHtml(o.data.name), about: escapeHtml(o.data.about) };
     const rows = [
       `<strong>${d.name}</strong>`,
       d.kind === "nebula" ? `Nebula, about ${d.size_ly} ly across` : `Black hole, ${d.mass_msun!.toLocaleString()} times the Sun's mass`,

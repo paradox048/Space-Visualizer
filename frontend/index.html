@@ -40,6 +40,26 @@
       <button id="home" type="button">Back to the Sun</button>
       <button id="hide-panel" type="button">Hide this panel (H)</button>
 
+      <details id="own">
+        <summary>Place your own picture</summary>
+        <form id="own-form" class="own-form">
+          <label for="own-file">A photo of something in the sky</label>
+          <input id="own-file" type="file" accept="image/*" required />
+          <label for="own-name">Name</label>
+          <input id="own-name" type="text" placeholder="My Orion photo" />
+          <label for="own-ra">Right ascension</label>
+          <input id="own-ra" type="text" placeholder="05h35m17s" required />
+          <label for="own-dec">Declination</label>
+          <input id="own-dec" type="text" placeholder="-05d23m28s" required />
+          <label for="own-dist">Distance (light years)</label>
+          <input id="own-dist" type="number" min="0.001" step="any" value="1344" required />
+          <label for="own-width">Width (light years)</label>
+          <input id="own-width" type="number" min="0.001" step="any" value="24" required />
+          <button type="submit">Place it</button>
+          <p id="own-out" class="small">Tip: look up the position and distance on Wikipedia. It stays until you reload.</p>
+        </form>
+      </details>
+
       <details id="apod">
         <summary>Astronomy Picture of the Day</summary>
         <div id="apod-body"><p class="small">Loading from NASA…</p></div>
