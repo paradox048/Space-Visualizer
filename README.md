@@ -28,6 +28,8 @@ Run the tests with `python -m pytest` from the `backend` folder. Code challenges
 
 Nebula pictures come from NASA's Image and Video Library the first time you look at each one, so the backend needs internet access then. If it can't get one, the app shows a coloured glow instead.
 
+The "Astronomy Picture of the Day" card uses NASA's `DEMO_KEY`, which only allows a few requests an hour. For more, get a free key at https://api.nasa.gov and set it before starting the backend: `$env:NASA_API_KEY = "your key"` in PowerShell.
+
 ## Run the frontend on Windows
 
 You need Node.js 22 or newer (`node --version` to check; get it from https://nodejs.org). Keep the backend running in its own PowerShell window, then open a second one:
@@ -55,6 +57,7 @@ Other commands, all from the `frontend` folder:
 - "Load stars within" sets how big a bubble of space to load (bigger is slower).
 - "Faintest visible magnitude" works like the exposure on a camera.
 - "Hologram mode" draws four views for a Pepper's ghost pyramid. Press H to hide the panel. See [docs/hologram.md](docs/hologram.md) to build the pyramid.
+- "Astronomy Picture of the Day" at the bottom of the panel shows NASA's picture for today.
 - "ASCII art mode" redraws the whole scene as text characters, coloured like the stars. It's slower, so load fewer stars if it stutters.
 
 One unit in the scene is one light year, and the Sun is at the centre. The circular grid lies in the plane of Earth's equator, with the north celestial pole straight up.
@@ -68,6 +71,7 @@ One unit in the scene is one light year, and the Sun is at the centre. The circu
 | `GET /api/stars/named` | Only the stars with a proper name, for labels |
 | `GET /api/objects` | Nebulas and black holes with `x, y, z`, size or mass, and a short description |
 | `GET /api/objects/{id}/image` | A picture of a nebula from NASA's image library, downloaded once and cached in `backend/data/images/` |
+| `GET /api/apod?date=` | NASA's Astronomy Picture of the Day (today if no date), cached in `backend/data/apod/` |
 
 ## Things to read in the code
 
@@ -93,6 +97,11 @@ Step 4, the hologram:
 
 - `frontend/src/hologram/layout.ts`: where the four views go, and the 45-degree pyramid maths that also makes the cutting template.
 - `frontend/src/hologram/hologram.ts`: rendering the scene four times into off-screen pictures, then laying them out turned in a plus shape.
+
+Step 5, live data:
+
+- `backend/app/apod.py`: a second NASA API, with an API key read from an environment variable, a cache with one file per day, and a fallback to yesterday when today's picture isn't up yet.
+- `frontend/src/apod.ts`: building HTML safely from someone else's text, and only fetching when the card is opened.
 
 Also step 3:
 
