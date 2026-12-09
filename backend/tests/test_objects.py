@@ -54,3 +54,45 @@ def test_image_is_downloaded_once_then_cached(tmp_path, monkeypatch):
     second = images.get_image("m1", "Crab Nebula", image_dir=tmp_path)
     assert first == second and first.read_bytes() == b"\xff\xd8fake-jpeg"
     assert len(calls) == 2  # one search + one download, nothing the second time
+
+
+def _fake_nasa(monkeypatch, handler):
+    real_client = httpx.Client
+    monkeypatch.setattr(images.httpx, "Client", lambda **kw: real_client(transport=httpx.MockTransport(handler), **kw))
+
+
+def test_unexpected_search_reply_means_no_image(tmp_path, monkeypatch):
+    replies = iter([
+        httpx.Response(200, text="<html>not json</html>"),
+        httpx.Response(200, json={"error": "something else"}),
+        httpx.Response(200, json={"collection": {"items": [{"links": [{"render": "image"}]}]}}),
+    ])
+    _fake_nasa(monkeypatch, lambda request: next(replies))
+    for _ in range(3):
+        assert images.get_image("m1", "Crab Nebula", image_dir=tmp_path) is None
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_html_instead_of_a_picture_is_not_cached(tmp_path, monkeypatch):
+    def handler(request: httpx.Request) -> httpx.Response:
+        if "search" in request.url.path:
+            return httpx.Response(200, json={"collection": {"items": [
+                {"links": [{"href": "https://images-assets.nasa.gov/image/x/x~thumb.jpg", "render": "image"}]}
+            ]}})
+        return httpx.Response(200, text="<html>Sign in to the Wi-Fi</html>", headers={"content-type": "text/html"})
+
+    _fake_nasa(monkeypatch, handler)
+    assert images.get_image("m1", "Crab Nebula", image_dir=tmp_path) is None
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_image_endpoint_is_404_not_500_when_nasa_is_odd(tmp_path, monkeypatch):
+    from app import main
+
+    _fake_nasa(monkeypatch, lambda request: httpx.Response(200, text="not json"))
+    # Use an empty cache folder, so a picture you already downloaded doesn't count.
+    monkeypatch.setattr(main, "get_image", lambda oid, q: images.get_image(oid, q, image_dir=tmp_path))
+    with TestClient(app) as client:
+        nebula = next(o for o in client.get("/api/objects").json() if o["kind"] == "nebula")
+        resp = client.get(f"/api/objects/{nebula['id']}/image")
+    assert resp.status_code == 404

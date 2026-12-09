@@ -41,3 +41,13 @@ Merged as #4.
 - The search suggestions were built from an HTML string; they are now built with DOM calls, so an odd name can't break the page.
 
 Tested in headless Chrome: 452 suggestions load, the status line behaves, and the SVG downloads.
+Merged as #5.
+
+### NASA picture downloads fail safely
+
+`backend/app/images.py` turned an unexpected reply from NASA (not JSON, or a
+different shape) into a 500 error, and wrote pictures straight into the cache,
+so a download cut off halfway stayed broken forever. Now an odd reply means
+"no picture" (404, and the frontend shows its coloured glow), an HTML page
+instead of a picture is not cached, and pictures are written to a `.part`
+file and renamed. 3 new tests, which fail on the old code; `pytest` 11 passed.
