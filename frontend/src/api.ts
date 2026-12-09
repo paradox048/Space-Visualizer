@@ -100,3 +100,24 @@ export interface PlanetColumns {
 export function fetchPlanets(): Promise<PlanetColumns> {
   return getJson<PlanetColumns>("/api/planets");
 }
+
+/** Where a sky position is in 3D, from GET /api/place (for your own pictures). */
+export interface Placement {
+  ra_hours: number;
+  dec_deg: number;
+  dist_ly: number;
+  x: number;
+  y: number;
+  z: number;
+}
+
+export async function fetchPlacement(ra: string, dec: string, distLy: number): Promise<Placement> {
+  const q = new URLSearchParams({ ra, dec, dist_ly: String(distLy) });
+  const resp = await fetch(`/api/place?${q}`);
+  if (!resp.ok) {
+    // FastAPI puts the reason in "detail".
+    const body = await resp.json().catch(() => ({}));
+    throw new Error(typeof body.detail === "string" ? body.detail : "That position or distance doesn't look right.");
+  }
+  return (await resp.json()) as Placement;
+}

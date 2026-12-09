@@ -62,6 +62,7 @@ Other commands, all from the `frontend` folder:
 - "Faintest visible magnitude" works like the exposure on a camera.
 - "Hologram mode" draws four views for a Pepper's ghost pyramid. Press H, or "Hide this panel", to hide the panel; the dim ☰ button in the corner brings it back. "Tour" flies somewhere new every 20 seconds, so the pyramid runs hands-free. See [docs/hologram.md](docs/hologram.md) to build the pyramid.
 - Stars with known planets have a small green ring around them (untick "Ring stars with known planets" to hide them), and list their planets in the info box (name, size or mass, how long a year is there, and when it was found). Try Ran (epsilon Eridani), Pollux or Fomalhaut.
+- "Place your own picture" puts a photo you took (or found) into the 3D map: pick the file, type its position (like `05h35m17s` and `-05d23m28s`, or plain numbers in hours and degrees), its distance and its width in light years. The picture stays on your computer, and it lasts until you reload the page.
 - "Astronomy Picture of the Day" at the bottom of the panel shows NASA's picture for today.
 - "ASCII art mode" redraws the whole scene as text characters, coloured like the stars. It's slower, so load fewer stars if it stutters.
 
@@ -77,6 +78,7 @@ One unit in the scene is one light year, and the Sun is at the centre. The circu
 | `GET /api/objects` | Nebulas and black holes with `x, y, z`, size or mass, and a short description |
 | `GET /api/objects/{id}/image` | A picture of a nebula from NASA's image library, downloaded once and cached in `backend/data/images/` |
 | `GET /api/planets` | Known exoplanets around stars in the catalog, as parallel arrays (`star_id`, `name`, `period_days`, ...) |
+| `GET /api/place?ra=&dec=&dist_ly=` | Where a sky position is in 3D (`x, y, z`), for placing your own pictures |
 | `GET /api/apod?date=` | NASA's Astronomy Picture of the Day (today if no date), cached in `backend/data/apod/` |
 
 ## Things to read in the code
@@ -112,6 +114,7 @@ Step 5, live data:
 - `backend/app/apod.py`: a second NASA API, with an API key read from an environment variable, a cache with one file per day, and a fallback to yesterday when today's picture isn't up yet.
 - `backend/app/planets.py`: a query in ADQL (SQL for astronomy) against the NASA Exoplanet Archive, then joining two catalogs that name stars differently, using their catalog numbers.
 - `frontend/src/planets.ts`: turning parallel arrays into a `Map`, so the info box can find a star's planets instantly every frame.
+- `backend/app/place.py` and `frontend/src/ownPicture.ts`: reading a file in the browser without uploading it (a `blob:` address), and reusing the backend's astropy code so your picture lines up with the catalog.
 - `frontend/src/apod.ts`: building HTML safely from someone else's text, and only fetching when the card is opened.
 
 ## Try this yourself

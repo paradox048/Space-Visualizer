@@ -86,3 +86,9 @@ html, body { margin: 0; height: 100%; background: #000; color: #dfe6f0; overflow
   #panel { width: min(240px, 70vw); top: 8px; left: 8px; padding: 10px; }
   #info { left: 8px; right: 8px; bottom: 8px; max-width: none; max-height: 30vh; }
 }
+
+.own-form { display: flex; flex-direction: column; gap: 3px; margin-top: 6px; }
+.own-form input[type="text"], .own-form input[type="number"] {
+  background: #0b1220; color: #dfe6f0; border: 1px solid #2a3a55; border-radius: 4px; padding: 4px 6px;
+}
+.own-form input[type="file"] { font-size: 11px; color: #9fb0c8; max-width: 100%; }
