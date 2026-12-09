@@ -40,16 +40,18 @@ Open http://localhost:5173. Vite forwards every `/api/...` request to the backen
 
 Other commands, all from the `frontend` folder:
 
-- `npm test` runs the unit tests in `src/astro.test.ts`.
+- `npm test` runs the unit tests in `src/`.
+- `npm run challenge step2` runs your code challenges (see `frontend/challenges/`).
 - `npm run build` type-checks and builds a static site into `frontend/dist/`.
 
 ### Using the star map
 
-- Left drag to look around, scroll to zoom, right drag to slide sideways.
+- Left drag to turn your head, scroll to move forward and back, right drag to slide sideways.
 - W A S D to fly, Q and E to go down and up, hold Shift to go faster.
 - Click a star, or type a name like Sirius or Betelgeuse in the box, to fly to it.
 - "Load stars within" sets how big a bubble of space to load (bigger is slower).
 - "Faintest visible magnitude" works like the exposure on a camera.
+- "ASCII art mode" redraws the whole scene as text characters, coloured like the stars. It's slower, so load fewer stars if it stutters.
 
 One unit in the scene is one light year, and the Sun is at the centre. The circular grid lies in the plane of Earth's equator, with the north celestial pole straight up.
 
@@ -74,9 +76,12 @@ Frontend:
 - `src/astro.ts`: the distance modulus, which says how bright a star looks from any distance. This is why stars blaze as you fly up to them.
 - `src/starField.ts`: the vertex shader runs that same formula on the graphics card for every star, every frame.
 - `src/picking.ts`: how a mouse click is matched to a star by projecting stars onto the screen.
-- `src/main.ts` `flyTo`: a smooth camera flight using linear interpolation (`lerp`) and an easing curve.
+- `src/flyCamera.ts`: the camera, written by hand. Two angles (yaw and pitch) become a direction, cross products turn that into a full rotation, and `lerp` plus an easing curve make the smooth flights.
+- `src/main.ts`: how ASCII mode swaps the renderer for three.js's `AsciiEffect`.
 
 ## Try this yourself
+
+For step 2 there are proper code challenges with tests: see `frontend/challenges/step2/README.md`. The ideas below are more open-ended.
 
 1. Add a `min_dist_ly` filter to `/api/stars`.
 2. Add `/api/stars/{id}` that returns one star with all its columns.

@@ -2,13 +2,14 @@
 // up the controls in the side panel.
 
 import * as THREE from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { AsciiEffect } from "three/addons/effects/AsciiEffect.js";
 import { CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
 import { fetchNamedStars, fetchStars, type NamedStar } from "./api";
 import { apparentMagnitude, equatorialToScene } from "./astro";
 import { buildStarTable, createStarPoints, type StarTable } from "./starField";
 import { pickStar } from "./picking";
 import { StarLabels } from "./labels";
+import { FlyCamera } from "./flyCamera";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const statusEl = $<HTMLParagraphElement>("status");
@@ -29,13 +30,22 @@ $("app").appendChild(renderer.domElement);
 
 const labelRenderer = new CSS2DRenderer();
 labelRenderer.setSize(innerWidth, innerHeight);
-Object.assign(labelRenderer.domElement.style, { position: "fixed", inset: "0", pointerEvents: "none" });
+Object.assign(labelRenderer.domElement.style, { position: "fixed", inset: "0", pointerEvents: "none", zIndex: "1" });
 $("app").appendChild(labelRenderer.domElement);
 
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-controls.minDistance = 0.01;
-controls.maxDistance = 3000;
+// Mouse and keyboard go to the #app box, so they work in both normal and
+// ASCII mode (each mode draws into its own element inside it).
+const appEl = $<HTMLDivElement>("app");
+const fly = new FlyCamera(camera, appEl);
+fly.lookAt(new THREE.Vector3(0, 0, 0));
+
+// ASCII mode: three.js's AsciiEffect draws the scene small, then swaps each
+// block of pixels for a character, darkest " " to brightest "@".
+const ascii = new AsciiEffect(renderer, " .:-+*=%@#", { invert: true, color: true, resolution: 0.15 });
+ascii.setSize(innerWidth, innerHeight);
+Object.assign(ascii.domElement.style, { position: "fixed", inset: "0", background: "#000", display: "none" });
+appEl.appendChild(ascii.domElement);
+let asciiMode = false;
 
 // A faint polar grid in the plane of the celestial equator: rings every 10 ly.
 const grid = new THREE.PolarGridHelper(100, 12, 10, 64, 0x1c2a44, 0x111a2c);
@@ -49,6 +59,7 @@ addEventListener("resize", () => {
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
   labelRenderer.setSize(innerWidth, innerHeight);
+  ascii.setSize(innerWidth, innerHeight);
 });
 
 // ---------- Loading stars ----------
@@ -72,6 +83,7 @@ async function loadStars(radiusLy: number) {
     table = buildStarTable(cols);
     points = createStarPoints(cols, table);
     points.material.uniforms.uLimitMag.value = limitMag;
+    points.material.uniforms.uSizeScale.value = asciiMode ? 4 : 1;
     scene.add(points);
     labels.setStars(table);
     loadedRadius = radiusLy;
@@ -84,69 +96,8 @@ async function loadStars(radiusLy: number) {
 
 // ---------- Flying ----------
 
-interface Flight {
-  fromTarget: THREE.Vector3;
-  toTarget: THREE.Vector3;
-  fromCam: THREE.Vector3;
-  toCam: THREE.Vector3;
-  start: number;
-  duration: number;
-}
-let flight: Flight | null = null;
-
-/** Glide the camera so it ends up `viewDist` light years from `pos`, looking at it. */
 function flyTo(pos: THREE.Vector3, viewDist = 3) {
-  const dir = camera.position.clone().sub(pos);
-  if (dir.lengthSq() < 1e-9) dir.set(0, 0, 1);
-  dir.setLength(viewDist);
-  flight = {
-    fromTarget: controls.target.clone(),
-    toTarget: pos.clone(),
-    fromCam: camera.position.clone(),
-    toCam: pos.clone().add(dir),
-    start: performance.now(),
-    duration: 1800,
-  };
-}
-
-function stepFlight(now: number) {
-  if (!flight) return;
-  const t = Math.min((now - flight.start) / flight.duration, 1);
-  const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; // ease in-out
-  controls.target.lerpVectors(flight.fromTarget, flight.toTarget, e);
-  camera.position.lerpVectors(flight.fromCam, flight.toCam, e);
-  if (t >= 1) flight = null;
-}
-
-// Keyboard flying: W/S forward/back, A/D sideways, Q/E down/up.
-const keys = new Set<string>();
-addEventListener("keydown", (e) => {
-  if ((e.target as HTMLElement).tagName === "INPUT") return;
-  keys.add(e.key.toLowerCase());
-});
-addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
-
-function stepKeys(dt: number) {
-  if (keys.size === 0) return;
-  const forward = new THREE.Vector3();
-  camera.getWorldDirection(forward);
-  const right = new THREE.Vector3().crossVectors(forward, camera.up).normalize();
-  const move = new THREE.Vector3();
-  if (keys.has("w")) move.add(forward);
-  if (keys.has("s")) move.sub(forward);
-  if (keys.has("d")) move.add(right);
-  if (keys.has("a")) move.sub(right);
-  if (keys.has("e")) move.add(camera.up);
-  if (keys.has("q")) move.sub(camera.up);
-  if (move.lengthSq() === 0) return;
-  // Speed scales with how far we are from what we're looking at, so you can
-  // creep around one star or cross hundreds of light years.
-  const base = Math.max(camera.position.distanceTo(controls.target), 1);
-  const speed = base * (keys.has("shift") ? 3 : 0.8);
-  move.normalize().multiplyScalar(speed * dt);
-  camera.position.add(move);
-  controls.target.add(move);
-  flight = null;
+  fly.flyTo(pos, viewDist);
 }
 
 // ---------- Info box and clicking ----------
@@ -173,8 +124,8 @@ function showInfo(i: number | null) {
 }
 
 let downAt = { x: 0, y: 0 };
-renderer.domElement.addEventListener("pointerdown", (e) => (downAt = { x: e.clientX, y: e.clientY }));
-renderer.domElement.addEventListener("pointerup", (e) => {
+appEl.addEventListener("pointerdown", (e) => (downAt = { x: e.clientX, y: e.clientY }));
+appEl.addEventListener("pointerup", (e) => {
   // Only treat it as a click if the mouse barely moved (otherwise it was a drag).
   if (Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 4 || !table) return;
   const i = pickStar(table, camera, e.clientX, e.clientY, innerWidth, innerHeight, limitMag);
@@ -187,12 +138,12 @@ renderer.domElement.addEventListener("pointerup", (e) => {
 let selected: number | null = null;
 let hovered: number | null = null;
 let lastHover = 0;
-renderer.domElement.addEventListener("pointermove", (e) => {
+appEl.addEventListener("pointermove", (e) => {
   const now = performance.now();
   if (now - lastHover < 80 || !table || e.buttons) return; // throttle, skip while dragging
   lastHover = now;
   hovered = pickStar(table, camera, e.clientX, e.clientY, innerWidth, innerHeight, limitMag);
-  renderer.domElement.style.cursor = hovered === null ? "" : "pointer";
+  appEl.style.cursor = hovered === null ? "" : "pointer";
 });
 
 // ---------- Side panel ----------
@@ -209,6 +160,15 @@ limit.addEventListener("input", () => {
 
 $<HTMLInputElement>("labels").addEventListener("change", (e) => {
   labels.enabled = (e.target as HTMLInputElement).checked;
+});
+
+$<HTMLInputElement>("ascii").addEventListener("change", (e) => {
+  asciiMode = (e.target as HTMLInputElement).checked;
+  renderer.domElement.style.display = asciiMode ? "none" : "";
+  ascii.domElement.style.display = asciiMode ? "" : "none";
+  // Stars are tiny dots, which vanish when a block of pixels becomes one
+  // character. Draw them bigger in ASCII mode.
+  if (points) points.material.uniforms.uSizeScale.value = asciiMode ? 4 : 1;
 });
 
 $("home").addEventListener("click", () => {
@@ -246,12 +206,14 @@ let frame = 0;
 renderer.setAnimationLoop((time) => {
   timer.update(time);
   const dt = timer.getDelta();
-  stepKeys(dt);
-  stepFlight(performance.now());
-  controls.update();
+  fly.update(dt);
   if (table && frame++ % 10 === 0) labels.update(table, camera, limitMag);
   showInfo(hovered ?? selected);
-  renderer.render(scene, camera);
+  if (asciiMode) {
+    ascii.render(scene, camera);
+  } else {
+    renderer.render(scene, camera);
+  }
   labelRenderer.render(scene, camera);
 });
 
