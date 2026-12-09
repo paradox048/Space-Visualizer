@@ -51,3 +51,21 @@ so a download cut off halfway stayed broken forever. Now an odd reply means
 "no picture" (404, and the frontend shows its coloured glow), an HTML page
 instead of a picture is not cached, and pictures are written to a `.part`
 file and renamed. 3 new tests, which fail on the old code; `pytest` 11 passed.
+Merged as #6.
+
+### Tests run on GitHub for every PR
+
+Added `.github/workflows/tests.yml`: backend `pytest` and frontend `npm test`
+plus `npm run build`, on every pull request and push to `main`. The code
+challenges are not run, so unfinished ones don't turn it red. Its first run
+passed. Merged as #7. From here on, every PR waits for a green run before merging.
+
+### Black holes bend light in hologram mode too
+
+Hologram mode skipped the lensing shader, so a black hole was just a black
+ball, though `docs/hologram.md` suggests flying to one. Each of the four views
+now goes through the lensing pass (`LensingPass` can now draw into an
+off-screen picture). Found and fixed a catch on the way: three.js only updates
+a camera's matrices when it draws, so the hologram camera has to call
+`updateMatrixWorld()` before the lensing pass projects the black hole with it.
+Screenshot: `docs/hologram-black-hole.png`.
