@@ -190,6 +190,8 @@ appEl.addEventListener("pointerdown", (e) => (downAt = { x: e.clientX, y: e.clie
 appEl.addEventListener("pointerup", (e) => {
   // Only treat it as a click if the mouse barely moved (otherwise it was a drag).
   if (Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 4 || !table) return;
+  // In hologram mode the screen shows four other views, so a click can't be matched to a star.
+  if (hologramMode) return;
   const i = pickStar(table, camera, e.clientX, e.clientY, innerWidth, innerHeight, limitMag);
   if (i !== null) {
     flyTo(new THREE.Vector3().fromArray(table.positions, i * 3));
@@ -243,7 +245,7 @@ $<HTMLInputElement>("holo").addEventListener("change", (e) => {
   grid.visible = !hologramMode;
   labelRenderer.domElement.style.display = hologramMode ? "none" : "";
   $("holo-options").hidden = !hologramMode;
-  if (hologramMode) statusEl.textContent = "Hologram mode. Press H to hide this panel.";
+  if (hologramMode) statusEl.textContent = "Hologram mode. Press H (or the button below) to hide this panel.";
 });
 $<HTMLInputElement>("spin").addEventListener("change", (e) => (hologram.spinning = (e.target as HTMLInputElement).checked));
 $<HTMLInputElement>("flip").addEventListener("change", (e) => (hologram.flipped = (e.target as HTMLInputElement).checked));
@@ -270,9 +272,18 @@ $("template").addEventListener("click", () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 
+/** Hide or show the side panel. The ☰ button brings it back without a keyboard. */
+function togglePanel() {
+  const panel = $("panel");
+  panel.hidden = !panel.hidden;
+  $("show-panel").hidden = !panel.hidden;
+}
+$("hide-panel").addEventListener("click", togglePanel);
+$("show-panel").addEventListener("click", togglePanel);
+
 addEventListener("keydown", (e) => {
   if (isTypingTarget(e.target)) return;
-  if (e.key.toLowerCase() === "h") $("panel").hidden = !$("panel").hidden;
+  if (e.key.toLowerCase() === "h") togglePanel();
 });
 
 $("home").addEventListener("click", () => {

@@ -54,11 +54,12 @@ Other commands, all from the `frontend` folder:
 
 - Left drag to turn your head, scroll to move forward and back, right drag to slide sideways.
 - W A S D to fly, Q and E to go down and up, hold Shift to go faster.
+- On a phone or tablet: one finger turns, pinch to move forward and back, drag two fingers to slide, and tap a star to fly to it.
 - Click a star, or type a name like Sirius or Betelgeuse in the box, to fly to it.
 - Nebulas have pink labels and black holes have orange ones. Click a label, or type a name like "Orion Nebula" or "Gaia BH1", to fly there.
 - "Load stars within" sets how big a bubble of space to load (bigger is slower).
 - "Faintest visible magnitude" works like the exposure on a camera.
-- "Hologram mode" draws four views for a Pepper's ghost pyramid. Press H to hide the panel. See [docs/hologram.md](docs/hologram.md) to build the pyramid.
+- "Hologram mode" draws four views for a Pepper's ghost pyramid. Press H, or "Hide this panel", to hide the panel; the dim ☰ button in the corner brings it back. See [docs/hologram.md](docs/hologram.md) to build the pyramid.
 - Stars with known planets list them in the info box (name, size or mass, how long a year is there, and when it was found). Try Ran (epsilon Eridani), Pollux or Fomalhaut.
 - "Astronomy Picture of the Day" at the bottom of the panel shows NASA's picture for today.
 - "ASCII art mode" redraws the whole scene as text characters, coloured like the stars. It's slower, so load fewer stars if it stutters.

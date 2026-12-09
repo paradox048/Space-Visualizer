@@ -39,6 +39,28 @@ export function anglesFromDirection(dir: THREE.Vector3): { yaw: number; pitch: n
   };
 }
 
+/** A finger's place on the screen, in pixels. */
+export interface Point2 {
+  x: number;
+  y: number;
+}
+
+/**
+ * How two fingers moved between two moments.
+ *
+ *   scale  = new distance between the fingers / old distance (above 1 = spreading apart)
+ *   dx, dy = how far the point halfway between them moved, in pixels
+ */
+export function twoFingerChange(a0: Point2, b0: Point2, a1: Point2, b1: Point2) {
+  const d0 = Math.hypot(b0.x - a0.x, b0.y - a0.y);
+  const d1 = Math.hypot(b1.x - a1.x, b1.y - a1.y);
+  return {
+    scale: d0 > 0 ? d1 / d0 : 1,
+    dx: (a1.x + b1.x) / 2 - (a0.x + b0.x) / 2,
+    dy: (a1.y + b1.y) / 2 - (a0.y + b0.y) / 2,
+  };
+}
+
 export class FlyCamera {
   yaw = 0;
   pitch = 0;
@@ -64,6 +86,7 @@ export class FlyCamera {
     // Mouse: left drag turns your head, right drag slides sideways.
     dom.addEventListener("contextmenu", (e) => e.preventDefault());
     dom.addEventListener("pointermove", (e) => {
+      if (e.pointerType === "touch") return; // fingers are handled below
       if (e.buttons & 1) {
         this.yaw -= e.movementX * this.lookSensitivity;
         this.pitch -= e.movementY * this.lookSensitivity;
@@ -83,6 +106,41 @@ export class FlyCamera {
       this.camera.position.addScaledVector(this.forward, -Math.sign(e.deltaY) * this.speed() * 0.12);
       this.flight = null;
     }, { passive: false });
+
+    // Touch, for phones and tablets (like the hologram's phone lying flat):
+    //   one finger turns your head, like a left drag;
+    //   two fingers pinch to move forward and back, like the scroll wheel,
+    //   and drag together to slide sideways, like a right drag.
+    // We remember where each finger was and use the difference, because some
+    // phone browsers don't fill in movementX for touches.
+    const fingers = new Map<number, Point2>();
+    dom.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "touch") fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    });
+    const lift = (e: PointerEvent) => fingers.delete(e.pointerId);
+    dom.addEventListener("pointerup", lift);
+    dom.addEventListener("pointercancel", lift);
+    dom.addEventListener("pointermove", (e) => {
+      const before = fingers.get(e.pointerId);
+      if (e.pointerType !== "touch" || !before) return;
+      const now = { x: e.clientX, y: e.clientY };
+      if (fingers.size === 1) {
+        this.yaw -= (now.x - before.x) * this.lookSensitivity;
+        this.pitch -= (now.y - before.y) * this.lookSensitivity;
+        this.pitch = THREE.MathUtils.clamp(this.pitch, -MAX_PITCH, MAX_PITCH);
+        this.flight = null;
+      } else if (fingers.size === 2) {
+        const other = [...fingers.entries()].find(([id]) => id !== e.pointerId)![1];
+        const g = twoFingerChange(before, other, now, other);
+        // Spreading your fingers by 10% moves you about 8% of the way to the focus.
+        this.camera.position.addScaledVector(this.forward, (g.scale - 1) * this.speed());
+        const step = this.speed() * 0.002;
+        this.camera.position.addScaledVector(this.right, -g.dx * step);
+        this.camera.position.addScaledVector(this.up, g.dy * step);
+        this.flight = null;
+      }
+      fingers.set(e.pointerId, now);
+    });
 
     addEventListener("keydown", (e) => {
       if (isTypingTarget(e.target)) return;

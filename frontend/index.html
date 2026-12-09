@@ -36,6 +36,7 @@
         <button id="template" type="button">Download cutting template</button>
       </div>
       <button id="home" type="button">Back to the Sun</button>
+      <button id="hide-panel" type="button">Hide this panel (H)</button>
 
       <details id="apod">
         <summary>Astronomy Picture of the Day</summary>
@@ -51,9 +52,13 @@
           <li>W A S D, Q E: fly (hold Shift for faster)</li>
           <li>Click a star or a pink/orange label: fly to it</li>
           <li>H: hide or show this panel</li>
+          <li>Touch: one finger turns, pinch moves forward and back, two fingers slide, tap a star to fly to it</li>
         </ul>
       </details>
     </aside>
+
+    <!-- Shown while the panel is hidden, so phones (no H key) can get it back. -->
+    <button id="show-panel" type="button" title="Show the panel (H)" aria-label="Show the panel" hidden>☰</button>
 
     <div id="info" hidden></div>
     <script type="module" src="/src/main.ts"></script>
