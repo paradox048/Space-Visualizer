@@ -41,9 +41,10 @@ that (see `pyramidFace` in `frontend/src/hologram/layout.ts`).
 ## Use it
 
 1. Open the app on the device. To use a phone, run the frontend with `npm run dev -- --host` on your PC, then open the "Network" address it prints (like `http://192.168.1.20:5173`) on the phone. Both need to be on the same Wi-Fi.
-2. Fly to something: a nearby star, a nebula, or a black hole.
+2. Fly to something: a nearby star, a nebula, or a black hole. Tip: put its name after `#` in the address, like `http://192.168.1.20:5173/#Orion%20Nebula`, and the phone flies there on its own.
 3. Turn on **Hologram mode** and press **H** (or tap **Hide this panel** on a phone) to hide the panel. The dim ☰ button in the top corner brings it back.
 4. Put the pyramid in the centre of the screen, small end down.
+   For a hands-free show, tick **Tour** first: it flies to a new nebula, black hole or star every 20 seconds until you touch the screen.
 5. Turn the lights off and look at it from the side, level with the pyramid.
 
 If the pictures look upside down, tick **Flip pictures** (or turn the pyramid the other way up). Reflections also swap left and right; see the bonus challenge in `frontend/challenges/step4/README.md`.
