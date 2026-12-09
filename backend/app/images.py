@@ -22,9 +22,16 @@ def find_image_url(query: str, client: httpx.Client) -> str | None:
     """Return the preview URL of the first matching image, or None."""
     resp = client.get(SEARCH_URL, params={"q": query, "media_type": "image"}, timeout=20)
     resp.raise_for_status()
-    for item in resp.json()["collection"]["items"]:
+    try:
+        items = resp.json()["collection"]["items"]
+    except (ValueError, KeyError, TypeError):
+        # Not JSON, or JSON in a shape we don't expect: treat it as "no picture".
+        return None
+    for item in items:
+        if not isinstance(item, dict):
+            continue
         for link in item.get("links", []):
-            if link.get("render") == "image":
+            if isinstance(link, dict) and link.get("render") == "image" and link.get("href"):
                 # Links can contain spaces; httpx will encode them.
                 return link["href"]
     return None
@@ -49,6 +56,14 @@ def get_image(object_id: str, query: str, image_dir: Path = IMAGE_DIR) -> Path |
     except httpx.HTTPError as err:
         print(f"Could not fetch image for {object_id}: {err}")
         return None
+    # A proxy or captive Wi-Fi page can answer 200 with HTML. Don't cache that.
+    if not resp.headers.get("content-type", "image/").startswith("image/"):
+        print(f"Could not fetch image for {object_id}: got {resp.headers['content-type']}")
+        return None
     image_dir.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(resp.content)
+    # Write to a temporary file, then rename it. If the program stops halfway
+    # through writing, we never leave a broken picture behind in the cache.
+    tmp = path.with_suffix(".part")
+    tmp.write_bytes(resp.content)
+    tmp.replace(path)
     return path
