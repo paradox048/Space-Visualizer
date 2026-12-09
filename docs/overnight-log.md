@@ -239,3 +239,12 @@ A fresh reviewer read `git diff da387c6..HEAD`. Fixed before merging #19:
 
 Not changed, on purpose: the `blob:` address of your picture isn't freed
 until reload (it's needed if the objects are rebuilt).
+Merged as #19.
+
+## Where things stand after part 2
+
+- 19 PRs merged in total tonight (#1 to #19), each with green tests first.
+- Tests: backend `pytest` 28 passed, frontend `npm test` 39 passed, `npm run build` passes.
+- New since part 1: 3D nebula clouds, rings around stars with planets, and placing your own picture.
+- Still **not tested from here**: anything that needs NASA's or the exoplanet archive's servers, and a real phone and pyramid.
+- Still left for Derek on purpose: Gaia DR3, Looking Glass, the accretion disk (his shader exercise), and every challenge and "Try this yourself" item.
