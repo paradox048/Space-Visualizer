@@ -309,3 +309,8 @@ Pages serves the site from `/<repository name>/`. The workflow
 isn't turned on, so nothing is published. 4 backend and 4 frontend tests,
 none of them use the network. Checked in headless Chrome, served from
 `/Space-Visualizer/`: 21,867 stars load, `#Sirius` works, no failed requests.
+An independent review of everything since part 3 started found nothing
+blocking. Fixed from it: the Pages base path now also works for a
+`<user>.github.io` repository, and the exporter's docstring says exactly what
+it skips. Left as is: constellation lines can end at stars beyond the loaded
+radius (cosmetic). Merged as #24.
