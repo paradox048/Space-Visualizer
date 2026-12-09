@@ -12,6 +12,8 @@ import { StarLabels } from "./labels";
 import { FlyCamera } from "./flyCamera";
 import { DeepSky, type PlacedObject } from "./objects";
 import { LensingPass } from "./lensing";
+import { HologramRenderer } from "./hologram/hologram";
+import { pyramidFace, pyramidTemplateSvg } from "./hologram/layout";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const statusEl = $<HTMLParagraphElement>("status");
@@ -60,6 +62,10 @@ scene.add(labels.group);
 const deepSky = new DeepSky((o) => visitObject(o));
 scene.add(deepSky.group);
 const lensing = new LensingPass(renderer);
+
+// Step 4: Pepper's ghost hologram mode.
+const hologram = new HologramRenderer(renderer);
+let hologramMode = false;
 
 addEventListener("resize", () => {
   camera.aspect = innerWidth / innerHeight;
@@ -205,6 +211,45 @@ $<HTMLInputElement>("ascii").addEventListener("change", (e) => {
   if (points) points.material.uniforms.uSizeScale.value = asciiMode ? 4 : 1;
 });
 
+// ---------- Hologram panel ----------
+
+$<HTMLInputElement>("holo").addEventListener("change", (e) => {
+  hologramMode = (e.target as HTMLInputElement).checked;
+  // The grid and the HTML name labels can't be turned with the four views, so hide them.
+  grid.visible = !hologramMode;
+  labelRenderer.domElement.style.display = hologramMode ? "none" : "";
+  $("holo-options").hidden = !hologramMode;
+  if (hologramMode) statusEl.textContent = "Hologram mode. Press H to hide this panel.";
+});
+$<HTMLInputElement>("spin").addEventListener("change", (e) => (hologram.spinning = (e.target as HTMLInputElement).checked));
+$<HTMLInputElement>("flip").addEventListener("change", (e) => (hologram.flipped = (e.target as HTMLInputElement).checked));
+
+const pyramidBottom = $<HTMLInputElement>("pyramid-bottom");
+function describePyramid() {
+  const bottom = Number(pyramidBottom.value);
+  const top = bottom / 6; // the classic 6 cm : 1 cm shape
+  const f = pyramidFace(bottom, top);
+  $("pyramid-out").textContent =
+    `Each face: ${bottom} cm long edge, ${top.toFixed(1)} cm short edge, ${f.slantHeight.toFixed(1)} cm tall. ` +
+    `It stands ${f.standingHeight.toFixed(1)} cm high.`;
+}
+pyramidBottom.addEventListener("input", describePyramid);
+describePyramid();
+
+$("template").addEventListener("click", () => {
+  const bottom = Number(pyramidBottom.value);
+  const svg = pyramidTemplateSvg(bottom, bottom / 6);
+  const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: `pyramid-${bottom}cm.svg` });
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+addEventListener("keydown", (e) => {
+  if ((e.target as HTMLElement).tagName === "INPUT") return;
+  if (e.key.toLowerCase() === "h") $("panel").hidden = !$("panel").hidden;
+});
+
 $("home").addEventListener("click", () => {
   selected = 0;
   setLimit(7);
@@ -251,8 +296,11 @@ renderer.setAnimationLoop((time) => {
   const dt = timer.getDelta();
   fly.update(dt);
   if (table && frame++ % 10 === 0) labels.update(table, camera, limitMag);
-  showInfo(hovered ?? selected);
-  if (asciiMode) {
+  if (hologramMode) infoEl.hidden = true;
+  else showInfo(hovered ?? selected);
+  if (hologramMode) {
+    hologram.render(scene, fly.focus, camera.position, dt);
+  } else if (asciiMode) {
     ascii.render(scene, camera);
   } else {
     const lenses = deepSky.objects
