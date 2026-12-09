@@ -127,3 +127,19 @@ Merged as #11.
 done; Gaia DR3 and Looking Glass are still to come) and links to this log. The
 lensing entry under "Things to read" moved into the step 3 section, where it
 belongs. "Try this yourself" is untouched.
+Merged as #12.
+
+### Info box showed the wrong star after changing "Load stars within"
+
+Bug found by the advisor and confirmed in headless Chrome: select Sirius,
+move the slider to 150 ly, and the info box switched to "HYG 113849". The
+selection was a row number, and rows change when a new bubble of stars loads.
+Now the star is found again by its catalog id (or deselected if it's no longer
+loaded). Also, turning Hologram mode off now puts the star count back in the
+status line instead of leaving "Hologram mode. Press H…".
+
+The advisor also ranked the remaining ideas. **Not built tonight, on purpose:**
+Gaia DR3 (the README describes it as replacing HYG with chunked loading, an
+architecture decision for Derek, and it can't be tested here) and Looking
+Glass (new dependency, needs hardware). **Built next:** a link that opens at a
+named object, and a hands-free tour for the hologram.
