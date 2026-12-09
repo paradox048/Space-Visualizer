@@ -6,6 +6,8 @@ the same astropy code as everything else (`parse_ra_dec` style, then
 `sky_to_cartesian` from data.py), so your picture lines up with the catalog.
 """
 
+import math
+
 import astropy.units as u
 from astropy.coordinates import SkyCoord
 
@@ -23,8 +25,14 @@ def parse_position(ra: str, dec: str) -> tuple[float, float]:
     ra, dec = ra.strip(), dec.strip()
     try:
         ra_h, dec_d = float(ra), float(dec)
-        c = SkyCoord(ra_h * u.hourangle, dec_d * u.deg, frame="icrs")
     except ValueError:
+        ra_h = dec_d = None
+    if ra_h is not None and dec_d is not None:
+        # Plain numbers. float() also accepts "nan" and "inf", so check the range.
+        if not (math.isfinite(ra_h) and 0 <= ra_h < 24 and math.isfinite(dec_d) and -90 <= dec_d <= 90):
+            raise ValueError("Right ascension must be 0 to 24 hours, and declination -90 to 90 degrees")
+        c = SkyCoord(ra_h * u.hourangle, dec_d * u.deg, frame="icrs")
+    else:
         try:
             c = SkyCoord(ra, dec, unit=(u.hourangle, u.deg), frame="icrs")
         except Exception as err:  # astropy raises several kinds of error here

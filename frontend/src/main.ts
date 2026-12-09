@@ -462,8 +462,11 @@ addEventListener("keydown", (e) => {
 
 Promise.all([fetchNamedStars(), fetchObjects()]).then(([list, objects]) => {
   named = list.sort((a, b) => a.name.localeCompare(b.name));
-  deepSky.set(objects);
-  const names = [...objects.map((o) => o.name), ...named.map((s) => s.name)];
+  // Keep any of your own pictures placed before the list arrived.
+  const own = deepSky.objects.filter((o) => isOwnPicture(o.data.id)).map((o) => o.data);
+  const all = [...objects, ...own];
+  deepSky.set(all);
+  const names = [...all.map((o) => o.name), ...named.map((s) => s.name)];
   // Build the <option>s with the DOM rather than an HTML string, so a name
   // with a quote or < in it can't break the page.
   $("star-names").replaceChildren(...names.map((n) => Object.assign(document.createElement("option"), { value: n })));

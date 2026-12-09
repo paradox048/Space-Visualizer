@@ -31,3 +31,6 @@ def test_endpoint():
         assert client.get("/api/place", params={"ra": "nonsense", "dec": "x", "dist_ly": 10}).status_code == 400
         assert client.get("/api/place", params={"ra": "1", "dec": "95", "dist_ly": 10}).status_code == 400
         assert client.get("/api/place", params={"ra": "1", "dec": "2", "dist_ly": -5}).status_code == 422
+        # float() reads these, but they aren't positions: 400, never a 500.
+        for ra, dec in [("nan", "0"), ("inf", "0"), ("1e400", "0"), ("0", "nan"), ("25", "0"), ("-3", "0")]:
+            assert client.get("/api/place", params={"ra": ra, "dec": dec, "dist_ly": 10}).status_code == 400, (ra, dec)

@@ -106,11 +106,13 @@ function colourCloudFromPhoto(points: THREE.Points, image: CanvasImageSource, si
     const pos = points.geometry.getAttribute("position") as THREE.BufferAttribute;
     const col = points.geometry.getAttribute("color") as THREE.BufferAttribute;
     const brightness = points.userData.brightness as Float32Array;
+    const c = new THREE.Color();
     for (let i = 0; i < pos.count; i++) {
       const [px, py] = pixelUnder(pos.getX(i), pos.getY(i), size, w, h);
       const k = (py * w + px) * 4;
-      const b = brightness[i] / 255;
-      col.setXYZ(i, pixels[k] * b, pixels[k + 1] * b, pixels[k + 2] * b);
+      // Picture pixels are sRGB; three.js wants linear colours, so convert.
+      c.setRGB(pixels[k] / 255, pixels[k + 1] / 255, pixels[k + 2] / 255, THREE.SRGBColorSpace);
+      col.setXYZ(i, c.r * brightness[i], c.g * brightness[i], c.b * brightness[i]);
     }
     col.needsUpdate = true;
   } catch (err) {
