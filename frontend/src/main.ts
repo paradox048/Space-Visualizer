@@ -4,7 +4,8 @@
 import * as THREE from "three";
 import { AsciiEffect } from "three/addons/effects/AsciiEffect.js";
 import { CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
-import { fetchNamedStars, fetchObjects, fetchStars, type NamedStar } from "./api";
+import { fetchNamedStars, fetchObjects, fetchPlanets, fetchStars, type NamedStar } from "./api";
+import { planetLine, planetsByStar, type Planet } from "./planets";
 import { apparentMagnitude, equatorialToScene } from "./astro";
 import { buildStarTable, createStarPoints, type StarTable } from "./starField";
 import { pickStar } from "./picking";
@@ -142,6 +143,17 @@ function visitObject(o: PlacedObject) {
 
 // ---------- Info box and clicking ----------
 
+/** Exoplanets by star id. Empty until /api/planets answers (or for good, if it can't). */
+let planets = new Map<number, Planet[]>();
+fetchPlanets()
+  .then((cols) => { planets = planetsByStar(cols); })
+  .catch((err) => console.error(err));
+
+/** Make text safe to put inside innerHTML. */
+function escapeHtml(text: string) {
+  return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
 function showInfo(i: number | null) {
   if (i === null && selectedObject) {
     infoEl.innerHTML = DeepSky.infoHtml(selectedObject, camera);
@@ -164,6 +176,11 @@ function showInfo(i: number | null) {
     i === 0 ? "" : `Magnitude from Earth ${table.mag[i].toFixed(2)}`,
     `Magnitude from here ${apparentMagnitude(table.absmag[i], fromCam).toFixed(2)}`,
   ];
+  const found = planets.get(table.ids[i]);
+  if (found) {
+    rows.push(`<span class="planets">${found.length} known planet${found.length > 1 ? "s" : ""}:</span>`);
+    rows.push(...found.map((p) => `<span class="planet">${escapeHtml(planetLine(p))}</span>`));
+  }
   infoEl.innerHTML = rows.filter(Boolean).join("<br>");
   infoEl.hidden = false;
 }
