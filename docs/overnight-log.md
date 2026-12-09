@@ -227,3 +227,15 @@ Tests: 3 backend (both ways of writing a position agree, the result matches
 the Orion Nebula's catalog position, and bad input gives 400 or 422) and 4
 frontend. Checked in headless Chrome: a bad position shows the reason, and a
 good one places the picture and flies there. Screenshot: `docs/own-picture.png`.
+
+### Second independent review (part 2's code)
+
+A fresh reviewer read `git diff da387c6..HEAD`. Fixed before merging #19:
+
+1. **The type check failed** on the new `ownPicture.test.ts`, which would have broken `npm run build`. CI caught it too (red frontend job on #19). Fixed the mock's type.
+2. **`/api/place` gave a 500 for `nan` or `inf`**, which `float()` accepts. Plain numbers are now range-checked (RA 0 to 24 h, Dec -90 to 90), so they get a 400. Tests added.
+3. **Cloud colours were washed out:** photo pixels are sRGB but were used as linear colours. Now converted.
+4. **A picture placed before the object list loaded got wiped** when the list arrived. Your own pictures are now kept.
+
+Not changed, on purpose: the `blob:` address of your picture isn't freed
+until reload (it's needed if the objects are rebuilt).

@@ -19,7 +19,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("ownPictureObject", () => {
   it("asks the backend where it goes and builds a nebula-like object", async () => {
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify(placement)));
+    const fetchMock = vi.fn(async (_url: RequestInfo | URL) => new Response(JSON.stringify(placement)));
     vi.stubGlobal("fetch", fetchMock);
     const obj = await ownPictureObject(form());
     expect(String(fetchMock.mock.calls[0][0])).toContain("/api/place?ra=05h35m17s&dec=-05d23m28s&dist_ly=1344");
