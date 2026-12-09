@@ -12,7 +12,7 @@ from pathlib import Path
 
 import httpx
 
-from .data import DATA_DIR
+from .data import DATA_DIR, write_atomically
 
 SEARCH_URL = "https://images-api.nasa.gov/search"
 IMAGE_DIR = DATA_DIR / "images"
@@ -60,10 +60,7 @@ def get_image(object_id: str, query: str, image_dir: Path = IMAGE_DIR) -> Path |
     if not resp.headers.get("content-type", "image/").startswith("image/"):
         print(f"Could not fetch image for {object_id}: got {resp.headers['content-type']}")
         return None
-    image_dir.mkdir(parents=True, exist_ok=True)
     # Write to a temporary file, then rename it. If the program stops halfway
     # through writing, we never leave a broken picture behind in the cache.
-    tmp = path.with_suffix(".part")
-    tmp.write_bytes(resp.content)
-    tmp.replace(path)
+    write_atomically(path, resp.content)
     return path

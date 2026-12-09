@@ -154,3 +154,15 @@ Both from the advisor's ranking, to make the phone-under-the-pyramid flow in
 - **Tour:** a checkbox under Hologram mode that flies to a new place every 20 seconds, taking a nebula, a black hole and a star with planets in turn (`src/tour.ts`, 3 tests). It resets the exposure after a black hole, and stops when you touch the screen, scroll, fly with the keys, search, or leave hologram mode.
 
 Advisor's limits, followed: no new keyboard shortcuts (G and roll keys are Derek's exercises), no changes inside `flyCamera.ts`, only names in the link. Tested in headless Chrome: `#Betelgeuse` opens at Betelgeuse; the tour went Orion Nebula, then Gaia BH1 20 s later, and stopped on a click.
+Merged as #14.
+
+### Fixes from an independent review of tonight's code
+
+A separate reviewer agent read everything changed tonight (`git diff 7150db1..HEAD`), ran the tests, and found four problems. All fixed:
+
+1. **APOD showed yesterday's picture every other day.** If yesterday's was cached and today's wasn't, the cache check returned yesterday's without asking NASA. Now today is tried first (cache, then NASA), and yesterday only if today's isn't available. New test.
+2. **Two requests saving the same file at once could crash (500).** Images, APOD and the planet table all used one fixed `.part` name. They now share `write_atomically` in `data.py`, which uses a unique temporary name per write and copes with Windows refusing a rename while the file is open. New test.
+3. **Opening a `#name` link could end with the wrong bubble of stars.** The link's flight could start a second star load while the first was still on its way, and whichever came back last won (opening `#Sirius` could leave only 75 ly loaded). Now the link waits for the first load, and an older reply can never replace a newer one.
+4. **Lifting one finger after a pinch could count as a tap** and fly to a random star. A press that used two fingers is now never a tap.
+
+Re-ran every headless Chrome check from tonight after these fixes; all still pass.

@@ -18,7 +18,7 @@ from pathlib import Path
 
 import httpx
 
-from .data import DATA_DIR
+from .data import DATA_DIR, write_atomically
 
 APOD_URL = "https://api.nasa.gov/planetary/apod"
 APOD_DIR = DATA_DIR / "apod"
@@ -60,22 +60,19 @@ def get_apod(day: date | None = None, cache_dir: Path = APOD_DIR, api_key: str |
     api_key = api_key or os.environ.get("NASA_API_KEY") or "DEMO_KEY"
     days = [day] if day else [apod_today(), apod_today() - timedelta(days=1)]
 
-    # Anything already cached wins, so we don't spend the small DEMO_KEY allowance.
-    for d in days:
-        cached = cache_dir / f"{d.isoformat()}.json"
-        if cached.exists():
-            return json.loads(cached.read_text(encoding="utf-8"))
-
+    # Try each day in order: today first, and yesterday only if today's isn't
+    # available. A cached copy wins, so we don't spend the DEMO_KEY allowance.
     with httpx.Client(follow_redirects=True) as client:
         for d in days:
+            cached = cache_dir / f"{d.isoformat()}.json"
+            if cached.exists():
+                return json.loads(cached.read_text(encoding="utf-8"))
             entry = fetch_apod(d, client, api_key)
             if entry is None:
                 continue
             cache_dir.mkdir(parents=True, exist_ok=True)
             # NASA's answer says which date it really is; cache under that.
             path = cache_dir / f"{entry.get('date', d.isoformat())}.json"
-            tmp = path.with_suffix(".part")
-            tmp.write_text(json.dumps(entry), encoding="utf-8")
-            tmp.replace(path)
+            write_atomically(path, json.dumps(entry).encode("utf-8"))
             return entry
     return None

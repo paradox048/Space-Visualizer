@@ -96,3 +96,13 @@ def test_image_endpoint_is_404_not_500_when_nasa_is_odd(tmp_path, monkeypatch):
         nebula = next(o for o in client.get("/api/objects").json() if o["kind"] == "nebula")
         resp = client.get(f"/api/objects/{nebula['id']}/image")
     assert resp.status_code == 404
+
+
+def test_write_atomically_leaves_no_temp_files(tmp_path):
+    from app.data import write_atomically
+
+    target = tmp_path / "sub" / "x.jpg"
+    write_atomically(target, b"one")
+    write_atomically(target, b"two")  # overwriting works, on Windows too
+    assert target.read_bytes() == b"two"
+    assert [p.name for p in target.parent.iterdir()] == ["x.jpg"]
