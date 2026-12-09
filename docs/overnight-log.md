@@ -143,3 +143,14 @@ Gaia DR3 (the README describes it as replacing HYG with chunked loading, an
 architecture decision for Derek, and it can't be tested here) and Looking
 Glass (new dependency, needs hardware). **Built next:** a link that opens at a
 named object, and a hands-free tour for the hologram.
+Merged as #13.
+
+### Links that open at an object, and a hands-free tour
+
+Both from the advisor's ranking, to make the phone-under-the-pyramid flow in
+`docs/hologram.md` work without typing on a tiny screen:
+
+- **Address links:** the address bar now ends in the name of what you flew to (`#Sirius`, `#Orion%20Nebula`). Opening such a link flies there. "Back to the Sun" clears it, unknown names are ignored, and `history.replaceState` is used so "Back" doesn't fill up. The search code became one `goTo(name)` function that the search box, the link and the tour share.
+- **Tour:** a checkbox under Hologram mode that flies to a new place every 20 seconds, taking a nebula, a black hole and a star with planets in turn (`src/tour.ts`, 3 tests). It resets the exposure after a black hole, and stops when you touch the screen, scroll, fly with the keys, search, or leave hologram mode.
+
+Advisor's limits, followed: no new keyboard shortcuts (G and roll keys are Derek's exercises), no changes inside `flyCamera.ts`, only names in the link. Tested in headless Chrome: `#Betelgeuse` opens at Betelgeuse; the tour went Orion Nebula, then Gaia BH1 20 s later, and stopped on a click.
