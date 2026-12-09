@@ -174,3 +174,26 @@ Merged as #15.
 - Tests at the end of the night: backend `pytest` 25 passed, frontend `npm test` 29 passed, `npm run build` passes.
 - **Not tested from here** (this sandbox can't reach these): the real NASA APOD API, the NASA Exoplanet Archive download, nebula pictures from NASA's image library, and a real phone under a real pyramid. Worth trying once on your PC.
 - **Left for Derek on purpose:** Gaia DR3 and Looking Glass (see the README's "What's next"), and every challenge and "Try this yourself" exercise, which nobody touched.
+
+## Part 2 (from about 09:40 UTC)
+
+The coordinator passed on that Derek wanted work to continue all night, so
+the design-doc advisor was asked for a second batch. Its picks, in order:
+3D nebulas, markers for stars with planets, and placing your own telescope
+picture. It said **no** to an accretion disk for black holes, because that is
+Derek's "Hard" shader-playground exercise in `frontend/challenges/step3`,
+and no to an `angular_size_deg` field, which is a backend step 3 bonus.
+
+### Nebulas look 3D from every side
+
+The early feasibility study said 3D nebulas are "artistic reconstructions via
+layering". Each nebula was one flat photo facing the Sun, so it vanished
+edge-on, which happens a lot in the hologram's side views. Now each photo has
+a cloud of 600 soft glowing dots in clumps in front of and behind it. Each dot
+takes the colour of the photo pixel it sits over, so from Earth it lines up
+with the picture, and from the side it still looks like gas. Without a photo,
+the dots use the placeholder glow's colour. The shape comes from a seeded random
+generator, so each nebula looks the same on every load. New
+`src/nebulaCloud.ts` with 4 tests. Checked in headless Chrome with a
+stand-in picture (the real NASA ones can't be fetched here). Screenshot:
+`docs/nebula-cloud-hologram.png`.
