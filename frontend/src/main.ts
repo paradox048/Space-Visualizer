@@ -4,7 +4,8 @@
 import * as THREE from "three";
 import { AsciiEffect } from "three/addons/effects/AsciiEffect.js";
 import { CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
-import { fetchNamedStars, fetchObjects, fetchPlanets, fetchStars, type NamedStar } from "./api";
+import { fetchConstellations, fetchNamedStars, fetchObjects, fetchPlanets, fetchStars, type NamedStar } from "./api";
+import { createConstellationLines } from "./constellations";
 import { planetLine, planetsByStar, type Planet } from "./planets";
 import { PlanetMarkers } from "./planetMarkers";
 import { apparentMagnitude, equatorialToScene } from "./astro";
@@ -66,6 +67,13 @@ scene.add(grid);
 
 const labels = new StarLabels();
 scene.add(labels.group);
+// Constellation lines, filled in when /api/constellations answers.
+const constellationGroup = new THREE.Group();
+scene.add(constellationGroup);
+fetchConstellations()
+  .then((cols) => constellationGroup.add(createConstellationLines(cols)))
+  .catch((err) => console.error(err));
+
 const planetMarkers = new PlanetMarkers();
 scene.add(planetMarkers.points);
 /** Put rings on the loaded stars that have planets (after either list changes). */
@@ -280,6 +288,10 @@ function setLimit(mag: number) {
 }
 limit.addEventListener("input", () => setLimit(Number(limit.value)));
 
+$<HTMLInputElement>("constellations").addEventListener("change", (e) => {
+  constellationGroup.visible = (e.target as HTMLInputElement).checked && !hologramMode;
+});
+
 $<HTMLInputElement>("planet-marks").addEventListener("change", (e) => {
   planetMarkers.points.visible = (e.target as HTMLInputElement).checked && !hologramMode;
 });
@@ -304,6 +316,7 @@ $<HTMLInputElement>("holo").addEventListener("change", (e) => {
   // The grid and the HTML name labels can't be turned with the four views, so hide them.
   grid.visible = !hologramMode;
   planetMarkers.points.visible = !hologramMode && $<HTMLInputElement>("planet-marks").checked;
+  constellationGroup.visible = !hologramMode && $<HTMLInputElement>("constellations").checked;
   labelRenderer.domElement.style.display = hologramMode ? "none" : "";
   $("holo-options").hidden = !hologramMode;
   if (!hologramMode) stopTour();
