@@ -57,3 +57,9 @@ html, body { margin: 0; height: 100%; background: #000; color: #dfe6f0; overflow
 #pyramid-bottom { background: #0b1220; color: inherit; border: 1px solid #2a3a55; border-radius: 4px; padding: 4px 6px; }
 .small { font-size: 11px; color: #9fb0c8; margin: 2px 0; }
 #panel[hidden] { display: none; }
+
+#apod-body { max-height: 45vh; overflow-y: auto; margin-top: 6px; padding-right: 4px; }
+#apod-body img { width: 100%; border-radius: 4px; display: block; }
+#apod-body h2 { font-size: 13px; color: #dfe6f0; margin: 6px 0 2px; }
+#apod-body p { margin: 4px 0; line-height: 1.45; }
+#apod-body a { color: #9cc4ff; }

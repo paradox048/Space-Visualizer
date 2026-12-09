@@ -69,3 +69,19 @@ off-screen picture). Found and fixed a catch on the way: three.js only updates
 a camera's matrices when it draws, so the hologram camera has to call
 `updateMatrixWorld()` before the lensing pass projects the black hole with it.
 Screenshot: `docs/hologram-black-hole.png`.
+Merged as #8.
+
+### Step 5: NASA's Astronomy Picture of the Day
+
+From the README's "What's next" list ("Live data, such as NASA's Astronomy
+Picture of the Day"). Decisions from the design-doc advisor:
+
+- Show it as a folded card at the bottom of the panel, fetched only when opened, so it's off by default and saves the small `DEMO_KEY` allowance.
+- Keep it out of the 3D scene, because everything there sits at a real sky position and the picture of the day has none. Keep it out of the info box and status line, which other code rewrites.
+- Cache one JSON file per day in `backend/data/apod/`; if today's isn't posted yet, fall back to yesterday's.
+
+Backend `GET /api/apod` (`backend/app/apod.py`), key from `NASA_API_KEY` or
+`DEMO_KEY`, 503 when NASA can't be reached. Frontend `src/apod.ts`. 5 new tests
+with a fake NASA. This sandbox can't reach api.nasa.gov, so the card was
+checked in headless Chrome with a hand-written cache file and with no internet
+(it shows a friendly message). **Not tested against the real API.**
