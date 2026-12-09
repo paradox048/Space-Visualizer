@@ -8,11 +8,11 @@
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app" role="application" aria-label="3D star map. Use the panel to search, or W A S D to fly."></div>
 
     <aside id="panel">
       <h1>Space Visualizer</h1>
-      <p id="status">Loading stars…</p>
+      <p id="status" role="status" aria-live="polite">Loading stars…</p>
 
       <label for="search">Fly to a star, nebula or black hole</label>
       <input id="search" list="star-names" placeholder="Sirius, Orion Nebula, Gaia BH1…" autocomplete="off" />

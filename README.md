@@ -1,11 +1,40 @@
 # Space Visualizer
 
-A 3D map of real stars you can fly through, built in two parts:
+Fly through a 3D map of over 100,000 real stars, nebulas and black holes, built from public NASA and astronomy data. Black holes bend the light behind them, constellations come apart when you leave the Sun, and a hologram mode turns a phone and a clear plastic pyramid into a floating 3D display.
 
-- `backend/`: Python + FastAPI. Downloads the HYG star catalog, cleans it, and serves it as JSON, along with nebulas and black holes.
-- `frontend/`: TypeScript + three.js. A flyable 3D star map that reads from the backend.
+![Four views of the app: the star map, a black hole lensing the stars behind it, hologram mode, and constellation lines](docs/hero.png)
 
-![The star map, looking at the Sun's neighbourhood from 30 light years out](docs/star-map.png)
+## Features
+
+- **Real stars, to scale.** The HYG catalog (Hipparcos, Yale and Gliese), placed in 3D with astropy. A custom shader sizes and fades each star by how bright it looks from where you are.
+- **Fly anywhere.** A camera written from scratch (yaw and pitch, cross products, eased flights), with mouse, keyboard and touch controls, search, and links that open at an object (`#Betelgeuse`).
+- **Nebulas and black holes.** NASA pictures of 9 nebulas, given made-up depth as clouds of glowing dots, and 5 real black holes drawn with a gravitational lensing shader based on the point-lens equation.
+- **Live data.** NASA's Astronomy Picture of the Day, and known exoplanets from the NASA Exoplanet Archive, with rings around their stars.
+- **Your own pictures.** Load a telescope photo, type where it is in the sky, and it appears in 3D.
+- **Hologram mode.** Four views laid out for a Pepper's ghost pyramid, a printable cutting template, and a hands-free tour. See [docs/hologram.md](docs/hologram.md).
+- **ASCII art mode**, constellation lines, and a phone-friendly layout.
+
+**Tech:** Python, FastAPI, pandas, NumPy, astropy, httpx and pytest on the backend. TypeScript, three.js, GLSL shaders, Vite and Vitest on the frontend. GitHub Actions runs both test suites on every pull request.
+
+## How it works
+
+```mermaid
+flowchart LR
+  HYG[HYG star catalog] --> API
+  NASA[NASA images and APOD] --> API
+  EXO[NASA Exoplanet Archive] --> API
+  API[FastAPI backend<br/>pandas + astropy<br/>disk cache in backend/data] -- columnar JSON --> WEB[three.js frontend]
+  WEB --> S[Star shader]
+  WEB --> L[Lensing pass]
+  WEB --> H[Hologram: 4 views]
+  WEB --> A[ASCII mode]
+```
+
+The backend downloads each data source once, converts sky positions to x, y, z in light years, and sends columns of numbers (one array per field) so the browser can put 20,000 stars on the GPU in one go. One unit in the scene is one light year, with the Sun at the centre.
+
+## Quick start
+
+Install the backend and frontend once (below), then build the frontend and run [everything from one command](#run-everything-from-one-command). Code challenges for learning how it works are under [Try this yourself](#try-this-yourself).
 
 ## Run the backend on Windows
 
