@@ -267,3 +267,16 @@ If `frontend/dist` exists, the backend now serves it at `/`, after all the
 folder can be changed with the `FRONTEND_DIST` environment variable. 2 new
 tests (site served with the API intact, and API-only when there's no build).
 Checked in headless Chrome against uvicorn alone: `#Sirius` loads and flies there.
+Merged as #21.
+
+### Constellation lines in 3D
+
+The stick figures come from d3-celestial (BSD licence; the licence file is
+kept next to the data in `backend/app/static_data/`). They only give
+directions on the sky, so `backend/app/constellations.py` finds the catalog
+star at each corner (within 0.25 degrees, brighter than magnitude 6.5) with
+one matrix multiplication, and uses its real distance. 724 of the 743 lines
+find both stars. New `GET /api/constellations`, a "Constellation lines"
+checkbox (on by default, hidden in hologram mode), 4 backend and 2 frontend
+tests. The README gets a Credits section for HYG, d3-celestial and NASA.
+Screenshot: `docs/constellations.png`.

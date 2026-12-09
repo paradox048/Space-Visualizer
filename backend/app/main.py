@@ -20,6 +20,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from . import apod
+from .constellations import constellation_segments
 from .data import load_stars
 from .images import get_image
 from .planets import load_planets, planets_columns
@@ -159,6 +160,14 @@ def place_in_3d(
         return place(ra, dec, dist_ly)
     except ValueError as err:
         raise HTTPException(400, str(err))
+
+
+@app.get("/api/constellations")
+def constellations():
+    """Constellation stick figures as pairs of real stars with x, y, z, so they can be drawn in 3D."""
+    if "constellations" not in STATE:
+        STATE["constellations"] = constellation_segments(STATE["stars"])
+    return STATE["constellations"]
 
 
 # ---------- The built frontend ----------

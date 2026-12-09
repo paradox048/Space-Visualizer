@@ -121,3 +121,18 @@ export async function fetchPlacement(ra: string, dec: string, distLy: number): P
   }
   return (await resp.json()) as Placement;
 }
+
+/** Constellation stick figures from GET /api/constellations: each line joins two real stars. */
+export interface ConstellationColumns {
+  count: number;
+  /** The constellation's three-letter name, like "Ori" for Orion. */
+  name: string[];
+  a_id: number[];
+  b_id: number[];
+  x1: number[]; y1: number[]; z1: number[];
+  x2: number[]; y2: number[]; z2: number[];
+}
+
+export function fetchConstellations(): Promise<ConstellationColumns> {
+  return getJson<ConstellationColumns>("/api/constellations");
+}
