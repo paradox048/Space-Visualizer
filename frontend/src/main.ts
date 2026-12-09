@@ -17,6 +17,10 @@ import { HologramRenderer } from "./hologram/hologram";
 import { pyramidFace, pyramidTemplateSvg } from "./hologram/layout";
 import { isTypingTarget } from "./keys";
 import { setupApod } from "./apod";
+import { tourStops } from "./tour";
+
+/** How long the tour stays at each place. */
+const TOUR_SECONDS = 20;
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const statusEl = $<HTMLParagraphElement>("status");
@@ -131,8 +135,19 @@ function flyTo(pos: THREE.Vector3, viewDist = 3) {
 
 let selectedObject: PlacedObject | null = null;
 
+/**
+ * Put the name of what we flew to in the address bar (#Sirius), so the link
+ * opens at the same place, for example on the phone under the pyramid.
+ * replaceState changes the address without adding a "Back" step each time.
+ */
+function setHash(name: string | null) {
+  const url = name ? `#${encodeURIComponent(name)}` : location.pathname + location.search;
+  history.replaceState(null, "", url);
+}
+
 function visitObject(o: PlacedObject) {
   selected = null;
+  setHash(o.data.name);
   if (o.data.kind === "black_hole") {
     // Stop on the far side, looking back toward the Sun, so the stars we have
     // loaded sit behind the black hole and get bent by it. Those stars are
@@ -204,6 +219,7 @@ appEl.addEventListener("pointerup", (e) => {
   if (i !== null) {
     flyTo(new THREE.Vector3().fromArray(table.positions, i * 3));
     selected = i;
+    setHash(table.names[i] || null);
   }
 });
 
@@ -253,6 +269,7 @@ $<HTMLInputElement>("holo").addEventListener("change", (e) => {
   grid.visible = !hologramMode;
   labelRenderer.domElement.style.display = hologramMode ? "none" : "";
   $("holo-options").hidden = !hologramMode;
+  if (!hologramMode) stopTour();
   statusEl.textContent = hologramMode ? "Hologram mode. Press H (or the button below) to hide this panel." : starsStatus;
 });
 $<HTMLInputElement>("spin").addEventListener("change", (e) => (hologram.spinning = (e.target as HTMLInputElement).checked));
@@ -299,23 +316,26 @@ $("home").addEventListener("click", () => {
   setLimit(7);
   statusEl.textContent = starsStatus;
   flyTo(new THREE.Vector3(0, 0, 0), 30);
+  setHash(null);
 });
 
 setupApod($<HTMLDetailsElement>("apod"), $("apod-body"));
 
 let named: NamedStar[] = [];
 const search = $<HTMLInputElement>("search");
-search.addEventListener("change", async () => {
-  const obj = deepSky.find(search.value);
+/**
+ * Fly to a nebula, black hole or named star by name. Used by the search box,
+ * the #name in the address and the tour. Returns false for an unknown name.
+ */
+async function goTo(name: string): Promise<boolean> {
+  const obj = deepSky.find(name);
   if (obj) {
-    search.blur();
     visitObject(obj);
-    return;
+    return true;
   }
-  const q = search.value.trim().toLowerCase();
+  const q = name.trim().toLowerCase();
   const star = named.find((s) => s.name.toLowerCase() === q);
-  if (!star) return;
-  search.blur();
+  if (!star) return false;
   // Too far for the stars we have loaded? Load a bigger bubble first, so
   // there is something around the star when we get there.
   if (star.dist_ly > loadedRadius) {
@@ -323,8 +343,56 @@ search.addEventListener("change", async () => {
   }
   const pos = new THREE.Vector3(...equatorialToScene(star.x, star.y, star.z));
   flyTo(pos);
+  setHash(star.name);
   selected = table ? table.ids.indexOf(star.id) : null;
   if (selected === -1) selected = null;
+  return true;
+}
+
+search.addEventListener("change", () => {
+  stopTour();
+  const name = search.value;
+  if (deepSky.find(name) || named.some((s) => s.name.toLowerCase() === name.trim().toLowerCase())) search.blur();
+  goTo(name);
+});
+
+// Someone typed a new #name in the address bar.
+addEventListener("hashchange", () => goTo(decodeURIComponent(location.hash.slice(1))));
+
+// ---------- Tour (hologram mode) ----------
+
+const tourBox = $<HTMLInputElement>("tour");
+let tourTimer: number | undefined;
+let tourIndex = 0;
+
+function stopTour() {
+  clearInterval(tourTimer);
+  tourTimer = undefined;
+  tourBox.checked = false;
+}
+
+function tourStep() {
+  const stops = tourStops(
+    deepSky.objects.map((o) => ({ name: o.data.name, kind: o.data.kind })),
+    new Set(named.filter((s) => s.dist_ly <= loadedRadius).map((s) => s.name)),
+  );
+  if (stops.length === 0) return;
+  // Put the exposure back to normal; visiting a black hole raises it again.
+  setLimit(7);
+  goTo(stops[tourIndex++ % stops.length]);
+}
+
+tourBox.addEventListener("change", () => {
+  if (!tourBox.checked) return stopTour();
+  tourStep();
+  tourTimer = setInterval(tourStep, TOUR_SECONDS * 1000);
+});
+
+// Any flying of your own ends the tour.
+appEl.addEventListener("pointerdown", stopTour);
+appEl.addEventListener("wheel", stopTour);
+addEventListener("keydown", (e) => {
+  if (!isTypingTarget(e.target) && "wasdqe".includes(e.key.toLowerCase()) && tourTimer !== undefined) stopTour();
 });
 
 Promise.all([fetchNamedStars(), fetchObjects()]).then(([list, objects]) => {
@@ -334,6 +402,8 @@ Promise.all([fetchNamedStars(), fetchObjects()]).then(([list, objects]) => {
   // Build the <option>s with the DOM rather than an HTML string, so a name
   // with a quote or < in it can't break the page.
   $("star-names").replaceChildren(...names.map((n) => Object.assign(document.createElement("option"), { value: n })));
+  // Opened with a #name in the address? Fly there.
+  if (location.hash.length > 1) goTo(decodeURIComponent(location.hash.slice(1)));
 }).catch((err) => console.error(err));
 
 // ---------- Render loop ----------
