@@ -42,7 +42,7 @@ that (see `pyramidFace` in `frontend/src/hologram/layout.ts`).
 
 1. Open the app on the device. To use a phone, run the frontend with `npm run dev -- --host` on your PC, then open the "Network" address it prints (like `http://192.168.1.20:5173`) on the phone. Both need to be on the same Wi-Fi.
 2. Fly to something: a nearby star, a nebula, or a black hole.
-3. Turn on **Hologram mode** and press **H** to hide the panel.
+3. Turn on **Hologram mode** and press **H** (or tap **Hide this panel** on a phone) to hide the panel. The dim ☰ button in the top corner brings it back.
 4. Put the pyramid in the centre of the screen, small end down.
 5. Turn the lights off and look at it from the side, level with the pyramid.
 
