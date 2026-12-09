@@ -46,7 +46,8 @@ jobs:
         env:
           VITE_DEMO: "1"
           VITE_DEMO_RADIUS: ${{ env.DEMO_RADIUS }}
-          VITE_BASE: /${{ github.event.repository.name }}/
+          # A <user>.github.io repository is served from the root, any other from /<repo>/.
+          VITE_BASE: ${{ endsWith(github.event.repository.name, '.github.io') && '/' || format('/{0}/', github.event.repository.name) }}
       - name: Snapshot the API answers next to it
         working-directory: backend
         run: python -m app.demo_export --out ../frontend/dist/demo-data --radius "$DEMO_RADIUS"

@@ -7,8 +7,9 @@ backend folder, after `npm run build` with VITE_DEMO=1:
     python -m app.demo_export --out ../frontend/dist/demo-data --radius 300
 
 The answers come from the real endpoints (through FastAPI's TestClient), so the
-demo shows exactly what the app would. Anything that can't be fetched right
-now (NASA pictures, the exoplanet table) is left out rather than failing.
+demo shows exactly what the app would. A nebula picture that can't be fetched
+is left out (the cloud keeps its default colours), and without internet the
+exoplanet file is empty. Any other endpoint that fails stops the export.
 """
 
 import argparse
