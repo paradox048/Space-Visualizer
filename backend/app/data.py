@@ -64,7 +64,9 @@ def sky_to_cartesian(ra_hours, dec_deg, dist_ly):
 def load_stars(path: Path | None = None) -> pd.DataFrame:
     """Return a clean DataFrame with one row per star, distances in light years."""
     path = path or download_catalog()
-    cols = ["id", "proper", "ra", "dec", "dist", "mag", "absmag", "spect", "ci", "con"]
+    # hip, hd and gl are the star's number in other catalogs (Hipparcos,
+    # Henry Draper, Gliese). planets.py uses them to find each star's planets.
+    cols = ["id", "hip", "hd", "gl", "proper", "ra", "dec", "dist", "mag", "absmag", "spect", "ci", "con"]
     df = pd.read_csv(path, usecols=cols, low_memory=False)
 
     # Drop stars with no usable distance.
@@ -81,4 +83,5 @@ def load_stars(path: Path | None = None) -> pd.DataFrame:
     df["proper"] = df["proper"].fillna("")
     df["spect"] = df["spect"].fillna("")
     df["con"] = df["con"].fillna("")
+    df["gl"] = df["gl"].fillna("")
     return df.reset_index(drop=True)
