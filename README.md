@@ -57,7 +57,7 @@ Other commands, all from the `frontend` folder:
 - On a phone or tablet: one finger turns, pinch to move forward and back, drag two fingers to slide, and tap a star to fly to it.
 - Click a star, or type a name like Sirius or Betelgeuse in the box, to fly to it.
 - The address bar remembers where you flew (like `http://localhost:5173/#Sirius`), so you can bookmark it or open the same place on another device.
-- Nebulas have pink labels and black holes have orange ones. Click a label, or type a name like "Orion Nebula" or "Gaia BH1", to fly there.
+- Nebulas are a photo plus a cloud of glowing dots around it, so they still look like gas from the side (and in the hologram's side views). Nebulas have pink labels and black holes have orange ones. Click a label, or type a name like "Orion Nebula" or "Gaia BH1", to fly there.
 - "Load stars within" sets how big a bubble of space to load (bigger is slower).
 - "Faintest visible magnitude" works like the exposure on a camera.
 - "Hologram mode" draws four views for a Pepper's ghost pyramid. Press H, or "Hide this panel", to hide the panel; the dim ☰ button in the corner brings it back. "Tour" flies somewhere new every 20 seconds, so the pyramid runs hands-free. See [docs/hologram.md](docs/hologram.md) to build the pyramid.
@@ -99,6 +99,7 @@ Step 3, nebulas and black holes:
 
 - `backend/app/objects.py`: the hand-picked list, written in astronomers' notation (`"05h35m17s"`), and the Schwarzschild radius formula.
 - `backend/app/images.py`: calling a real web API (NASA's), and caching the answer on disk.
+- `frontend/src/nebulaCloud.ts`, used by `src/objects.ts`: making up believable depth for a flat photo. A seeded random number generator, a bell curve, and reading pixel colours from a picture.
 - `frontend/src/lens.ts` then `src/lensing.ts`: the lens equation in TypeScript, then the same maths as a shader that bends the whole picture. Fly to Gaia BH1 to see it: the bubble of stars around the Sun gets wrapped into a ring.
 
 Step 4, the hologram:
