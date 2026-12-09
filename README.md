@@ -2,7 +2,7 @@
 
 A 3D map of real stars you can fly through, built in two parts:
 
-- `backend/`: Python + FastAPI. Downloads the HYG star catalog, cleans it, and serves it as JSON.
+- `backend/`: Python + FastAPI. Downloads the HYG star catalog, cleans it, and serves it as JSON, along with nebulas and black holes.
 - `frontend/`: TypeScript + three.js. A flyable 3D star map that reads from the backend.
 
 ![The star map, looking at the Sun's neighbourhood from 30 light years out](docs/star-map.png)
@@ -24,7 +24,9 @@ The first start downloads the catalog (about 30 MB) into `backend/data/`. Then o
 - http://127.0.0.1:8000/docs for an interactive page where you can try every endpoint
 - http://127.0.0.1:8000/api/stars?max_dist_ly=20 for the stars within 20 light years
 
-Run the tests with `python -m pytest` from the `backend` folder.
+Run the tests with `python -m pytest` from the `backend` folder. Code challenges for the backend are in `backend/challenges/` (run them with `python -m pytest challenges/step3`).
+
+Nebula pictures come from NASA's Image and Video Library the first time you look at each one, so the backend needs internet access then. If it can't get one, the app shows a coloured glow instead.
 
 ## Run the frontend on Windows
 
@@ -49,6 +51,7 @@ Other commands, all from the `frontend` folder:
 - Left drag to turn your head, scroll to move forward and back, right drag to slide sideways.
 - W A S D to fly, Q and E to go down and up, hold Shift to go faster.
 - Click a star, or type a name like Sirius or Betelgeuse in the box, to fly to it.
+- Nebulas have pink labels and black holes have orange ones. Click a label, or type a name like "Orion Nebula" or "Gaia BH1", to fly there.
 - "Load stars within" sets how big a bubble of space to load (bigger is slower).
 - "Faintest visible magnitude" works like the exposure on a camera.
 - "ASCII art mode" redraws the whole scene as text characters, coloured like the stars. It's slower, so load fewer stars if it stutters.
@@ -62,6 +65,8 @@ One unit in the scene is one light year, and the Sun is at the centre. The circu
 | `GET /api/health` | `{ok, stars}` with the number of stars loaded |
 | `GET /api/stars?max_dist_ly=&max_mag=&limit=` | Stars as parallel arrays: `x, y, z` (light years), `r, g, b` (colour 0..1), `mag`, `name`, ... |
 | `GET /api/stars/named` | Only the stars with a proper name, for labels |
+| `GET /api/objects` | Nebulas and black holes with `x, y, z`, size or mass, and a short description |
+| `GET /api/objects/{id}/image` | A picture of a nebula from NASA's image library, downloaded once and cached in `backend/data/images/` |
 
 ## Things to read in the code
 
@@ -79,9 +84,20 @@ Frontend:
 - `src/flyCamera.ts`: the camera, written by hand. Two angles (yaw and pitch) become a direction, cross products turn that into a full rotation, and `lerp` plus an easing curve make the smooth flights.
 - `src/main.ts`: how ASCII mode swaps the renderer for three.js's `AsciiEffect`.
 
+Step 3, nebulas and black holes:
+
+- `backend/app/objects.py`: the hand-picked list, written in astronomers' notation (`"05h35m17s"`), and the Schwarzschild radius formula.
+- `backend/app/images.py`: calling a real web API (NASA's), and caching the answer on disk.
+- `frontend/src/lens.ts` then `src/lensing.ts`: the lens equation in TypeScript, then the same maths as a shader that bends the whole picture. Fly to Gaia BH1 to see it: the bubble of stars around the Sun gets wrapped into a ring.
+
 ## Try this yourself
 
-For step 2 there are proper code challenges with tests: see `frontend/challenges/step2/README.md`. The ideas below are more open-ended.
+Each step has code challenges with tests:
+
+- Step 2: `frontend/challenges/step2/README.md` (`npm run challenge step2`)
+- Step 3: `backend/challenges/step3/README.md` (`python -m pytest challenges/step3`), then `frontend/challenges/step3/README.md` (`npm run challenge step3`)
+
+The ideas below are more open-ended.
 
 1. Add a `min_dist_ly` filter to `/api/stars`.
 2. Add `/api/stars/{id}` that returns one star with all its columns.
@@ -93,4 +109,4 @@ For step 2 there are proper code challenges with tests: see `frontend/challenges
 
 ## What's next
 
-Step 3 is a second data source: real telescope images (for example NASA's SkyView or Hubble images of nebulas) placed in the 3D scene at the right spot in the sky.
+Step 4 is the Pepper's ghost hologram: a mode that draws four views of the scene around a black centre, and a clear plastic pyramid that sits on the screen.

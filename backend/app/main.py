@@ -8,10 +8,13 @@ Then open http://127.0.0.1:8000/docs to try the endpoints in your browser.
 from contextlib import asynccontextmanager
 
 import pandas as pd
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 from .data import load_stars
+from .images import get_image
+from .objects import BY_ID, objects_table
 
 STATE: dict[str, pd.DataFrame] = {}
 
@@ -88,3 +91,22 @@ def named_stars(max_dist_ly: float = Query(1000, gt=0)):
          "dist_ly": round(row.dist_ly, 2), "mag": row.mag}
         for row in sel.itertuples()
     ]
+
+
+@app.get("/api/objects")
+def objects():
+    """Nebulas and black holes, with 3D positions in the same frame as the stars."""
+    return objects_table()
+
+
+@app.get("/api/objects/{object_id}/image")
+def object_image(object_id: str):
+    """A picture of a nebula from NASA's image library (cached after the first time)."""
+    obj = BY_ID.get(object_id)
+    if obj is None or not obj.image_query:
+        raise HTTPException(404, "No image for this object")
+    path = get_image(obj.id, obj.image_query)
+    if path is None:
+        raise HTTPException(404, "Could not fetch an image from NASA right now")
+    return FileResponse(path, media_type="image/jpeg")
+

@@ -41,3 +41,13 @@ html, body { margin: 0; height: 100%; background: #000; color: #dfe6f0; overflow
   text-shadow: 0 0 3px #000; pointer-events: none; white-space: nowrap;
 }
 .star-label.sun { color: #ffe08a; }
+
+.object-label {
+  font-size: 11px; padding-left: 10px; cursor: pointer; pointer-events: auto;
+  text-shadow: 0 0 3px #000; white-space: nowrap;
+}
+.object-label.nebula { color: #ff9ad5; }
+.object-label.black_hole { color: #ffb347; }
+.object-label:hover { text-decoration: underline; }
+#info { max-width: 300px; }
+#info .about { color: #9fb0c8; display: inline-block; margin-top: 4px; }
