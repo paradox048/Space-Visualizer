@@ -94,6 +94,9 @@ async function loadStars(radiusLy: number) {
   statusEl.textContent = `Loading stars within ${radiusLy} ly…`;
   try {
     const cols = await fetchStars(radiusLy);
+    // `selected` is a row number in the old table, and row numbers change when
+    // a new bubble loads. Remember which star it was, to find it again below.
+    const selectedId = table && selected !== null ? table.ids[selected] : null;
     if (points) {
       scene.remove(points);
       points.geometry.dispose();
@@ -105,6 +108,11 @@ async function loadStars(radiusLy: number) {
     points.material.uniforms.uSizeScale.value = asciiMode ? 4 : 1;
     scene.add(points);
     labels.setStars(table);
+    if (selectedId !== null) {
+      const row = table.ids.indexOf(selectedId);
+      selected = row === -1 ? null : row; // gone if the new bubble is smaller
+    }
+    hovered = null;
     loadedRadius = radiusLy;
     starsStatus = `${cols.count.toLocaleString()} stars within ${radiusLy} ly`;
     statusEl.textContent = starsStatus;
@@ -245,7 +253,7 @@ $<HTMLInputElement>("holo").addEventListener("change", (e) => {
   grid.visible = !hologramMode;
   labelRenderer.domElement.style.display = hologramMode ? "none" : "";
   $("holo-options").hidden = !hologramMode;
-  if (hologramMode) statusEl.textContent = "Hologram mode. Press H (or the button below) to hide this panel.";
+  statusEl.textContent = hologramMode ? "Hologram mode. Press H (or the button below) to hide this panel." : starsStatus;
 });
 $<HTMLInputElement>("spin").addEventListener("change", (e) => (hologram.spinning = (e.target as HTMLInputElement).checked));
 $<HTMLInputElement>("flip").addEventListener("change", (e) => (hologram.flipped = (e.target as HTMLInputElement).checked));
