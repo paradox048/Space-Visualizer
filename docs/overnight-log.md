@@ -1,0 +1,34 @@
+# Overnight log, 9 to 10 December 2026
+
+Derek asked for the app to keep being built overnight while he slept, with
+permission to merge. This file records everything that was done, in order,
+and every decision made without him. Times are UTC.
+
+## Ground rules used
+
+An independent "design-doc advisor" agent read the README, `docs/hologram.md`
+and the challenge READMEs and answered questions in place of Derek. Its
+standing rules, followed all night:
+
+- Don't touch Derek's exercises: the challenge stubs, their tests and
+  solutions, and the "Try this yourself" list in the README.
+- Don't rename functions the challenge READMEs or "Things to read in the code" point to.
+- Keep `backend/pytest.ini` running only `tests/`, so Derek's unfinished challenges don't fail `pytest`.
+- No big rewrites or dependency upgrades. Tests must not need the internet.
+
+## Log
+
+### 09:05 Merged PRs 1, 2 and 3 (steps 2 to 4)
+
+Ran the tests on the stacked branches first: backend `pytest` 8 passed,
+frontend `npm test` 18 passed, `npm run build` passed. Merged #1, then
+retargeted #2 and #3 to `main` and merged them in order, with merge commits
+so the step history is kept.
+
+### Keyboard stops working after clicking a checkbox or slider
+
+Bug found by the advisor: key presses were ignored whenever focus was on any
+`<input>`, including checkboxes and sliders. So "tick Hologram mode, then press
+H" from `docs/hologram.md` did nothing, and W A S D stopped after moving a
+slider. New `src/keys.ts` (`isTypingTarget`) ignores keys only in text boxes.
+Tested with 2 new unit tests and in headless Chrome (tick Hologram mode, press H, panel hides).
