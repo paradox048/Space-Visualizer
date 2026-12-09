@@ -61,7 +61,7 @@ Other commands, all from the `frontend` folder:
 - "Load stars within" sets how big a bubble of space to load (bigger is slower).
 - "Faintest visible magnitude" works like the exposure on a camera.
 - "Hologram mode" draws four views for a Pepper's ghost pyramid. Press H, or "Hide this panel", to hide the panel; the dim ☰ button in the corner brings it back. "Tour" flies somewhere new every 20 seconds, so the pyramid runs hands-free. See [docs/hologram.md](docs/hologram.md) to build the pyramid.
-- Stars with known planets list them in the info box (name, size or mass, how long a year is there, and when it was found). Try Ran (epsilon Eridani), Pollux or Fomalhaut.
+- Stars with known planets have a small green ring around them (untick "Ring stars with known planets" to hide them), and list their planets in the info box (name, size or mass, how long a year is there, and when it was found). Try Ran (epsilon Eridani), Pollux or Fomalhaut.
 - "Astronomy Picture of the Day" at the bottom of the panel shows NASA's picture for today.
 - "ASCII art mode" redraws the whole scene as text characters, coloured like the stars. It's slower, so load fewer stars if it stutters.
 

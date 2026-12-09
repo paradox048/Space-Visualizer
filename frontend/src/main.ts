@@ -6,6 +6,7 @@ import { AsciiEffect } from "three/addons/effects/AsciiEffect.js";
 import { CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
 import { fetchNamedStars, fetchObjects, fetchPlanets, fetchStars, type NamedStar } from "./api";
 import { planetLine, planetsByStar, type Planet } from "./planets";
+import { PlanetMarkers } from "./planetMarkers";
 import { apparentMagnitude, equatorialToScene } from "./astro";
 import { buildStarTable, createStarPoints, type StarTable } from "./starField";
 import { pickStar } from "./picking";
@@ -64,6 +65,12 @@ scene.add(grid);
 
 const labels = new StarLabels();
 scene.add(labels.group);
+const planetMarkers = new PlanetMarkers();
+scene.add(planetMarkers.points);
+/** Put rings on the loaded stars that have planets (after either list changes). */
+function markPlanetStars() {
+  if (table) planetMarkers.update(table, (id) => planets.has(id));
+}
 
 // Step 3: nebulas and black holes.
 const deepSky = new DeepSky((o) => visitObject(o));
@@ -117,6 +124,7 @@ async function loadStars(radiusLy: number) {
     points.material.uniforms.uSizeScale.value = asciiMode ? 4 : 1;
     scene.add(points);
     labels.setStars(table);
+    markPlanetStars();
     if (selectedId !== null) {
       const row = table.ids.indexOf(selectedId);
       selected = row === -1 ? null : row; // gone if the new bubble is smaller
@@ -174,7 +182,10 @@ function visitObject(o: PlacedObject) {
 /** Exoplanets by star id. Empty until /api/planets answers (or for good, if it can't). */
 let planets = new Map<number, Planet[]>();
 fetchPlanets()
-  .then((cols) => { planets = planetsByStar(cols); })
+  .then((cols) => {
+    planets = planetsByStar(cols);
+    markPlanetStars();
+  })
   .catch((err) => console.error(err));
 
 /** Make text safe to put inside innerHTML. */
@@ -268,6 +279,10 @@ function setLimit(mag: number) {
 }
 limit.addEventListener("input", () => setLimit(Number(limit.value)));
 
+$<HTMLInputElement>("planet-marks").addEventListener("change", (e) => {
+  planetMarkers.points.visible = (e.target as HTMLInputElement).checked && !hologramMode;
+});
+
 $<HTMLInputElement>("labels").addEventListener("change", (e) => {
   labels.enabled = (e.target as HTMLInputElement).checked;
 });
@@ -287,6 +302,7 @@ $<HTMLInputElement>("holo").addEventListener("change", (e) => {
   hologramMode = (e.target as HTMLInputElement).checked;
   // The grid and the HTML name labels can't be turned with the four views, so hide them.
   grid.visible = !hologramMode;
+  planetMarkers.points.visible = !hologramMode && $<HTMLInputElement>("planet-marks").checked;
   labelRenderer.domElement.style.display = hologramMode ? "none" : "";
   $("holo-options").hidden = !hologramMode;
   if (!hologramMode) stopTour();
