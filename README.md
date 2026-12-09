@@ -3,7 +3,9 @@
 A 3D map of real stars you can fly through, built in two parts:
 
 - `backend/`: Python + FastAPI. Downloads the HYG star catalog, cleans it, and serves it as JSON.
-- `frontend/`: TypeScript + three.js (step 2, coming next).
+- `frontend/`: TypeScript + three.js. A flyable 3D star map that reads from the backend.
+
+![The star map, looking at the Sun's neighbourhood from 30 light years out](docs/star-map.png)
 
 ## Run the backend on Windows
 
@@ -24,6 +26,35 @@ The first start downloads the catalog (about 30 MB) into `backend/data/`. Then o
 
 Run the tests with `python -m pytest` from the `backend` folder.
 
+## Run the frontend on Windows
+
+You need Node.js 22 or newer (`node --version` to check; get it from https://nodejs.org). Keep the backend running in its own PowerShell window, then open a second one:
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. Vite forwards every `/api/...` request to the backend on port 8000 (see `frontend/vite.config.ts`), so both must be running.
+
+Other commands, all from the `frontend` folder:
+
+- `npm test` runs the unit tests in `src/`.
+- `npm run challenge step2` runs your code challenges (see `frontend/challenges/`).
+- `npm run build` type-checks and builds a static site into `frontend/dist/`.
+
+### Using the star map
+
+- Left drag to turn your head, scroll to move forward and back, right drag to slide sideways.
+- W A S D to fly, Q and E to go down and up, hold Shift to go faster.
+- Click a star, or type a name like Sirius or Betelgeuse in the box, to fly to it.
+- "Load stars within" sets how big a bubble of space to load (bigger is slower).
+- "Faintest visible magnitude" works like the exposure on a camera.
+- "ASCII art mode" redraws the whole scene as text characters, coloured like the stars. It's slower, so load fewer stars if it stutters.
+
+One unit in the scene is one light year, and the Sun is at the centre. The circular grid lies in the plane of Earth's equator, with the north celestial pole straight up.
+
 ## Endpoints
 
 | Endpoint | What it returns |
@@ -34,12 +65,32 @@ Run the tests with `python -m pytest` from the `backend` folder.
 
 ## Things to read in the code
 
+Backend:
+
 - `app/data.py` `sky_to_cartesian`: how right ascension, declination and distance become x, y, z.
 - `app/colors.py`: how a star's B-V colour index becomes a temperature and then an RGB colour.
 - `app/main.py`: why the API sends columns of numbers instead of a list of objects.
 
+Frontend:
+
+- `src/astro.ts`: the distance modulus, which says how bright a star looks from any distance. This is why stars blaze as you fly up to them.
+- `src/starField.ts`: the vertex shader runs that same formula on the graphics card for every star, every frame.
+- `src/picking.ts`: how a mouse click is matched to a star by projecting stars onto the screen.
+- `src/flyCamera.ts`: the camera, written by hand. Two angles (yaw and pitch) become a direction, cross products turn that into a full rotation, and `lerp` plus an easing curve make the smooth flights.
+- `src/main.ts`: how ASCII mode swaps the renderer for three.js's `AsciiEffect`.
+
 ## Try this yourself
+
+For step 2 there are proper code challenges with tests: see `frontend/challenges/step2/README.md`. The ideas below are more open-ended.
 
 1. Add a `min_dist_ly` filter to `/api/stars`.
 2. Add `/api/stars/{id}` that returns one star with all its columns.
 3. Change `bv_to_kelvin` to print the temperature of Sirius, Betelgeuse and the Sun. Do they match what you can look up?
+4. Fly to Betelgeuse and look back toward the Sun. Can you still see it? Check the "Magnitude from here" in the info box.
+5. Change `MAX_LABELS` in `src/labels.ts`, or the `3.0` in the shader's `size` line, and see what changes.
+6. Add a key that toggles the grid on and off (`grid.visible = !grid.visible`).
+7. Colour stars by spectral type letter (O, B, A, F, G, K, M) instead of their B-V colour.
+
+## What's next
+
+Step 3 is a second data source: real telescope images (for example NASA's SkyView or Hubble images of nebulas) placed in the 3D scene at the right spot in the sky.
