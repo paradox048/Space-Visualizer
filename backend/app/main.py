@@ -16,6 +16,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from . import apod
 from .data import load_stars
 from .images import get_image
+from .planets import load_planets, planets_columns
 from .objects import BY_ID, objects_table
 
 STATE: dict[str, pd.DataFrame] = {}
@@ -122,3 +123,19 @@ def astronomy_picture_of_the_day(day: date | None = Query(None, alias="date", de
     if entry is None:
         raise HTTPException(503, "Could not reach NASA's APOD service right now")
     return entry
+
+
+@app.get("/api/planets")
+def planets():
+    """Known exoplanets around stars in our catalog, as parallel arrays like /api/stars.
+
+    The planet table is downloaded the first time this is asked for (not at
+    startup), so the server starts quickly even without internet.
+    """
+    if "planets" not in STATE:
+        table = load_planets(STATE["stars"])
+        if table.empty:
+            # Don't remember an empty answer: try again next time.
+            return planets_columns(table)
+        STATE["planets"] = table
+    return planets_columns(STATE["planets"])

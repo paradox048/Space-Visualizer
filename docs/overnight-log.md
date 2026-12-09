@@ -85,3 +85,20 @@ Backend `GET /api/apod` (`backend/app/apod.py`), key from `NASA_API_KEY` or
 with a fake NASA. This sandbox can't reach api.nasa.gov, so the card was
 checked in headless Chrome with a hand-written cache file and with no internet
 (it shows a friendly message). **Not tested against the real API.**
+Merged as #9.
+
+### Step 5: exoplanets around the stars you visit
+
+From "What's next" ("newly found exoplanets around the stars you visit").
+Decisions from the design-doc advisor:
+
+- Download the whole planet table once (about 6,000 planets), like the star catalog, rather than asking per star. Re-download when a week old so new discoveries appear; keep the old copy if that fails.
+- Match planets to HYG stars by Hipparcos, then Henry Draper, then Gliese number, never by name (the archive says "eps Eri", HYG says "Ran").
+- Serve `GET /api/planets` as parallel arrays, not `/api/stars/{id}/planets`, because `/api/stars/{id}` is one of Derek's "Try this yourself" exercises.
+- Show planets as extra lines in the info box. No orbit rings: at real scale an orbit is far smaller than anything drawn.
+
+Fetched lazily on the first request so the server starts fast offline.
+Checked the archive's column names against its documentation
+(`pl_name, hostname, hip_name, hd_name, pl_orbper, pl_rade, pl_bmasse, disc_year, discoverymethod`
+are all in `pscomppars`). 8 backend tests and 3 frontend tests; checked in headless
+Chrome with a small test file (Ran shows "eps Eri b"). **Not tested against the real archive**, which this sandbox can't reach.

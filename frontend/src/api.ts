@@ -82,3 +82,21 @@ export interface Apod {
 export function fetchApod(): Promise<Apod> {
   return getJson<Apod>("/api/apod");
 }
+
+/** Known exoplanets from GET /api/planets (step 5), as parallel arrays. */
+export interface PlanetColumns {
+  count: number;
+  /** The HYG id of the star each planet goes around (the same as StarColumns.id). */
+  star_id: number[];
+  name: string[];
+  host: string[];
+  period_days: (number | null)[];
+  radius_earth: (number | null)[];
+  mass_earth: (number | null)[];
+  year: (number | null)[];
+  method: string[];
+}
+
+export function fetchPlanets(): Promise<PlanetColumns> {
+  return getJson<PlanetColumns>("/api/planets");
+}
