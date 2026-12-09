@@ -15,6 +15,7 @@ import { LensingPass } from "./lensing";
 import { HologramRenderer } from "./hologram/hologram";
 import { pyramidFace, pyramidTemplateSvg } from "./hologram/layout";
 import { isTypingTarget } from "./keys";
+import { setupApod } from "./apod";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const statusEl = $<HTMLParagraphElement>("status");
@@ -263,6 +264,8 @@ $("home").addEventListener("click", () => {
   statusEl.textContent = starsStatus;
   flyTo(new THREE.Vector3(0, 0, 0), 30);
 });
+
+setupApod($<HTMLDetailsElement>("apod"), $("apod-body"));
 
 let named: NamedStar[] = [];
 const search = $<HTMLInputElement>("search");

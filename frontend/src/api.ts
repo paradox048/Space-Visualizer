@@ -66,3 +66,19 @@ export interface SkyObject {
 export function fetchObjects(): Promise<SkyObject[]> {
   return getJson<SkyObject[]>("/api/objects");
 }
+
+/** NASA's Astronomy Picture of the Day, from GET /api/apod (step 5). */
+export interface Apod {
+  date: string;
+  title: string;
+  explanation: string;
+  media_type: "image" | "video" | string;
+  url: string;
+  hdurl?: string;
+  thumbnail_url?: string;
+  copyright?: string;
+}
+
+export function fetchApod(): Promise<Apod> {
+  return getJson<Apod>("/api/apod");
+}
