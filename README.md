@@ -68,6 +68,19 @@ Other commands, all from the `frontend` folder:
 
 One unit in the scene is one light year, and the Sun is at the centre. The circular grid lies in the plane of Earth's equator, with the north celestial pole straight up.
 
+## Run everything from one command
+
+Once you've installed both parts (above), you can skip the second window:
+
+```powershell
+cd frontend
+npm run build          # once, and again after you change the frontend
+cd ..\backend
+uvicorn app.main:app
+```
+
+Then open http://127.0.0.1:8000. The backend serves the built site from `frontend/dist` as well as the API, so this is also how you'd put it on a server. Use the two-window setup while you're changing the frontend, because Vite reloads the page as you save.
+
 ## Endpoints
 
 | Endpoint | What it returns |
