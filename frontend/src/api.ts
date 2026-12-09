@@ -1,5 +1,42 @@
 // Talks to the FastAPI backend from step 1. In development Vite forwards
 // /api/... to http://127.0.0.1:8000 (see vite.config.ts).
+//
+// The static demo build (VITE_DEMO=1, for GitHub Pages) has no backend, so it
+// reads a snapshot of the answers from demo-data/ instead (written by
+// backend/app/demo_export.py).
+
+/** True in the static demo build. */
+export const isDemo = import.meta.env.VITE_DEMO === "1";
+
+/** How far out the demo's star snapshot goes, in light years. */
+export const DEMO_RADIUS_LY = Number(import.meta.env.VITE_DEMO_RADIUS ?? 300);
+
+/**
+ * The demo-data file that stands in for an API path, or null if the demo has
+ * none (APOD and placing your own picture need the live backend).
+ * backend/app/demo_export.py writes the same names.
+ */
+export function demoPath(apiPath: string): string | null {
+  const path = apiPath.split("?")[0];
+  const image = /^\/api\/objects\/([a-z0-9_-]+)\/image$/.exec(path);
+  if (image) return `images/${image[1]}.jpg`;
+  const files: Record<string, string> = {
+    "/api/stars": "stars.json",
+    "/api/stars/named": "named.json",
+    "/api/objects": "objects.json",
+    "/api/planets": "planets.json",
+    "/api/constellations": "constellations.json",
+  };
+  return files[path] ?? null;
+}
+
+/** Where to fetch an API path from: the backend, or the demo's snapshot. */
+export function apiUrl(apiPath: string, demo = isDemo, base = import.meta.env.BASE_URL): string {
+  if (!demo) return apiPath;
+  const file = demoPath(apiPath);
+  if (file === null) throw new Error("This needs the full app with its backend; the online demo can't do it.");
+  return `${base}demo-data/${file}`;
+}
 
 /** The columnar JSON that GET /api/stars returns: one array per column. */
 export interface StarColumns {
@@ -29,7 +66,8 @@ export interface NamedStar {
   mag: number;
 }
 
-async function getJson<T>(url: string): Promise<T> {
+async function getJson<T>(apiPath: string): Promise<T> {
+  const url = apiUrl(apiPath);
   const resp = await fetch(url);
   if (!resp.ok) throw new Error(`${url} answered ${resp.status}`);
   return (await resp.json()) as T;
@@ -63,8 +101,10 @@ export interface SkyObject {
   schwarzschild_km?: number;
 }
 
-export function fetchObjects(): Promise<SkyObject[]> {
-  return getJson<SkyObject[]>("/api/objects");
+export async function fetchObjects(): Promise<SkyObject[]> {
+  const objects = await getJson<SkyObject[]>("/api/objects");
+  // Picture links are API paths too, so point them at the demo's copies.
+  return objects.map((o) => (o.image ? { ...o, image: apiUrl(o.image) } : o));
 }
 
 /** NASA's Astronomy Picture of the Day, from GET /api/apod (step 5). */
@@ -113,7 +153,7 @@ export interface Placement {
 
 export async function fetchPlacement(ra: string, dec: string, distLy: number): Promise<Placement> {
   const q = new URLSearchParams({ ra, dec, dist_ly: String(distLy) });
-  const resp = await fetch(`/api/place?${q}`);
+  const resp = await fetch(apiUrl(`/api/place?${q}`));
   if (!resp.ok) {
     // FastAPI puts the reason in "detail".
     const body = await resp.json().catch(() => ({}));

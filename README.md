@@ -111,6 +111,26 @@ uvicorn app.main:app
 
 Then open http://127.0.0.1:8000. The backend serves the built site from `frontend/dist` as well as the API, so this is also how you'd put it on a server. Use the two-window setup while you're changing the frontend, because Vite reloads the page as you save.
 
+## Put an online demo on GitHub Pages
+
+GitHub Pages only serves files, so the demo is the frontend built with `VITE_DEMO=1` plus a snapshot of the API's answers for the stars within 300 ly. The radius slider is locked there, and NASA's picture of the day and "Place your own picture" are hidden, because they need the live backend.
+
+1. In the repository on GitHub, open Settings, then Pages, and set Source to "GitHub Actions".
+2. Open the Actions tab, pick "demo site" and press "Run workflow".
+
+The site appears at `https://<your user name>.github.io/<repository name>/`. It only changes when you run the workflow again. To try the demo build on your own computer:
+
+```powershell
+cd frontend
+$env:VITE_DEMO = "1"; npm run build; Remove-Item Env:VITE_DEMO
+cd ..\backend
+python -m app.demo_export --out ..\frontend\dist\demo-data
+cd ..\frontend
+npx vite preview
+```
+
+Run `npm run build` again afterwards, so `frontend/dist` is the normal app again (the backend serves whatever is there).
+
 ## Endpoints
 
 | Endpoint | What it returns |
@@ -132,6 +152,7 @@ Backend:
 - `app/data.py` `sky_to_cartesian`: how right ascension, declination and distance become x, y, z.
 - `app/colors.py`: how a star's B-V colour index becomes a temperature and then an RGB colour.
 - `app/main.py`: why the API sends columns of numbers instead of a list of objects.
+- `app/demo_export.py`: how the online demo gets its data without a server, by asking the real endpoints once and saving the answers.
 
 Frontend:
 
