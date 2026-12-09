@@ -197,3 +197,14 @@ generator, so each nebula looks the same on every load. New
 `src/nebulaCloud.ts` with 4 tests. Checked in headless Chrome with a
 stand-in picture (the real NASA ones can't be fetched here). Screenshot:
 `docs/nebula-cloud-hologram.png`.
+Merged as #17.
+
+### Rings around stars with planets
+
+A small green ring (fixed size on screen) marks every loaded star with known
+planets, so you can find them while flying. There's a "Ring stars with known
+planets" checkbox, on by default. The rings are hidden in hologram mode like
+the grid and labels. They're rebuilt whenever the star bubble or the planet
+list changes, and found by catalog id, not row number (the lesson from #13).
+New `src/planetMarkers.ts`, 2 tests. Checked in headless Chrome with a test
+planet file: Ran gets its ring, and the checkbox hides it.
