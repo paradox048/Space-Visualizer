@@ -98,6 +98,8 @@ Step 3, nebulas and black holes:
 
 - `backend/app/objects.py`: the hand-picked list, written in astronomers' notation (`"05h35m17s"`), and the Schwarzschild radius formula.
 - `backend/app/images.py`: calling a real web API (NASA's), and caching the answer on disk.
+- `frontend/src/lens.ts` then `src/lensing.ts`: the lens equation in TypeScript, then the same maths as a shader that bends the whole picture. Fly to Gaia BH1 to see it: the bubble of stars around the Sun gets wrapped into a ring.
+
 Step 4, the hologram:
 
 - `frontend/src/hologram/layout.ts`: where the four views go, and the 45-degree pyramid maths that also makes the cutting template.
@@ -109,10 +111,6 @@ Step 5, live data:
 - `backend/app/planets.py`: a query in ADQL (SQL for astronomy) against the NASA Exoplanet Archive, then joining two catalogs that name stars differently, using their catalog numbers.
 - `frontend/src/planets.ts`: turning parallel arrays into a `Map`, so the info box can find a star's planets instantly every frame.
 - `frontend/src/apod.ts`: building HTML safely from someone else's text, and only fetching when the card is opened.
-
-Also step 3:
-
-- `frontend/src/lens.ts` then `src/lensing.ts`: the lens equation in TypeScript, then the same maths as a shader that bends the whole picture. Fly to Gaia BH1 to see it: the bubble of stars around the Sun gets wrapped into a ring.
 
 ## Try this yourself
 
@@ -134,8 +132,11 @@ The ideas below are more open-ended.
 
 ## What's next
 
-All four steps of the plan are done. Ideas for a step 5:
+All four steps of the plan are done, and step 5 has started:
 
-- A Looking Glass display for real depth without glasses.
-- Gaia DR3 instead of HYG: over a billion stars, loaded in chunks as you fly.
-- Live data, such as NASA's Astronomy Picture of the Day, or newly found exoplanets around the stars you visit.
+- Done: live data. NASA's Astronomy Picture of the Day is in the panel, and stars with known exoplanets list them in the info box.
+- Done: phone support, so the hologram can run on a phone lying flat (touch controls and a button to hide the panel).
+- Next: Gaia DR3 instead of HYG. Over a billion stars, loaded in chunks as you fly.
+- Next: a Looking Glass display, for real depth without glasses.
+
+See [docs/overnight-log.md](docs/overnight-log.md) for what was built on the night of 9 December and why.
