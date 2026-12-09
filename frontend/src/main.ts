@@ -92,12 +92,17 @@ let limitMag = 7;
 /** What the status line says when nothing else is going on. */
 let starsStatus = "";
 
+/** Counts loadStars calls, so a slow old reply can't replace a newer one. */
+let loadRequest = 0;
+
 async function loadStars(radiusLy: number) {
+  const request = ++loadRequest;
   radius.value = String(radiusLy);
   $("radius-out").textContent = String(radiusLy);
   statusEl.textContent = `Loading stars within ${radiusLy} ly…`;
   try {
     const cols = await fetchStars(radiusLy);
+    if (request !== loadRequest) return; // a newer request has taken over
     // `selected` is a row number in the old table, and row numbers change when
     // a new bubble loads. Remember which star it was, to find it again below.
     const selectedId = table && selected !== null ? table.ids[selected] : null;
@@ -209,8 +214,23 @@ function showInfo(i: number | null) {
 }
 
 let downAt = { x: 0, y: 0 };
-appEl.addEventListener("pointerdown", (e) => (downAt = { x: e.clientX, y: e.clientY }));
+/** Fingers (or mouse buttons) down right now, and whether this press used more than one. */
+const pressed = new Set<number>();
+let multiTouch = false;
+appEl.addEventListener("pointerdown", (e) => {
+  pressed.add(e.pointerId);
+  if (pressed.size === 1) {
+    downAt = { x: e.clientX, y: e.clientY };
+    multiTouch = false;
+  } else {
+    multiTouch = true;
+  }
+});
+appEl.addEventListener("pointercancel", (e) => pressed.delete(e.pointerId));
 appEl.addEventListener("pointerup", (e) => {
+  pressed.delete(e.pointerId);
+  // A pinch or two-finger slide is never a tap, even when one finger lifts first.
+  if (multiTouch) return;
   // Only treat it as a click if the mouse barely moved (otherwise it was a drag).
   if (Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 4 || !table) return;
   // In hologram mode the screen shows four other views, so a click can't be matched to a star.
@@ -403,7 +423,8 @@ Promise.all([fetchNamedStars(), fetchObjects()]).then(([list, objects]) => {
   // with a quote or < in it can't break the page.
   $("star-names").replaceChildren(...names.map((n) => Object.assign(document.createElement("option"), { value: n })));
   // Opened with a #name in the address? Fly there.
-  if (location.hash.length > 1) goTo(decodeURIComponent(location.hash.slice(1)));
+  // Wait for the first stars, so goTo knows how big a bubble is already loaded.
+  if (location.hash.length > 1) firstLoad.then(() => goTo(decodeURIComponent(location.hash.slice(1))));
 }).catch((err) => console.error(err));
 
 // ---------- Render loop ----------
@@ -431,4 +452,5 @@ renderer.setAnimationLoop((time) => {
   labelRenderer.render(scene, camera);
 });
 
-loadStars(Number(radius.value));
+/** The first bubble of stars. Opening a #name link waits for it (see above). */
+const firstLoad = loadStars(Number(radius.value));
