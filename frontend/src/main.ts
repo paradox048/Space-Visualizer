@@ -19,6 +19,7 @@ import { pyramidFace, pyramidTemplateSvg } from "./hologram/layout";
 import { isTypingTarget } from "./keys";
 import { setupApod } from "./apod";
 import { tourStops } from "./tour";
+import { isOwnPicture, ownPictureObject } from "./ownPicture";
 
 /** How long the tour stays at each place. */
 const TOUR_SECONDS = 20;
@@ -392,6 +393,34 @@ search.addEventListener("change", () => {
   goTo(name);
 });
 
+// ---------- Your own picture ----------
+
+const ownForm = $<HTMLFormElement>("own-form");
+ownForm.addEventListener("submit", async (e) => {
+  e.preventDefault(); // stay on the page
+  const out = $("own-out");
+  const file = $<HTMLInputElement>("own-file").files?.[0];
+  if (!file) return;
+  out.textContent = "Placing it…";
+  try {
+    const obj = await ownPictureObject({
+      file,
+      name: $<HTMLInputElement>("own-name").value,
+      ra: $<HTMLInputElement>("own-ra").value,
+      dec: $<HTMLInputElement>("own-dec").value,
+      distLy: Number($<HTMLInputElement>("own-dist").value),
+      widthLy: Number($<HTMLInputElement>("own-width").value),
+    });
+    const placed = deepSky.add(obj);
+    $("star-names").append(Object.assign(document.createElement("option"), { value: obj.name }));
+    out.textContent = `Placed "${obj.name}" ${obj.dist_ly.toLocaleString()} ly away. Flying there now.`;
+    stopTour();
+    visitObject(placed);
+  } catch (err) {
+    out.textContent = err instanceof Error ? err.message : String(err);
+  }
+});
+
 // Someone typed a new #name in the address bar.
 addEventListener("hashchange", () => goTo(decodeURIComponent(location.hash.slice(1))));
 
@@ -409,7 +438,7 @@ function stopTour() {
 
 function tourStep() {
   const stops = tourStops(
-    deepSky.objects.map((o) => ({ name: o.data.name, kind: o.data.kind })),
+    deepSky.objects.filter((o) => !isOwnPicture(o.data.id)).map((o) => ({ name: o.data.name, kind: o.data.kind })),
     new Set(named.filter((s) => s.dist_ly <= loadedRadius).map((s) => s.name)),
   );
   if (stops.length === 0) return;
