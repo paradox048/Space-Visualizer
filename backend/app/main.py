@@ -6,12 +6,14 @@ Then open http://127.0.0.1:8000/docs to try the endpoints in your browser.
 """
 
 from contextlib import asynccontextmanager
+from datetime import date
 
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 
+from . import apod
 from .data import load_stars
 from .images import get_image
 from .objects import BY_ID, objects_table
@@ -110,3 +112,13 @@ def object_image(object_id: str):
         raise HTTPException(404, "Could not fetch an image from NASA right now")
     return FileResponse(path, media_type="image/jpeg")
 
+
+@app.get("/api/apod")
+def astronomy_picture_of_the_day(day: date | None = Query(None, alias="date", description="YYYY-MM-DD, default today")):
+    """NASA's Astronomy Picture of the Day, cached after the first time."""
+    if day is not None and not (apod.FIRST_APOD <= day <= apod.apod_today()):
+        raise HTTPException(400, f"APOD runs from {apod.FIRST_APOD} to today")
+    entry = apod.get_apod(day)
+    if entry is None:
+        raise HTTPException(503, "Could not reach NASA's APOD service right now")
+    return entry
