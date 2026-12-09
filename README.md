@@ -141,6 +141,7 @@ All four steps of the plan are done, and step 5 has started:
 
 - Done: live data. NASA's Astronomy Picture of the Day is in the panel, and stars with known exoplanets list them in the info box.
 - Done: phone support, so the hologram can run on a phone lying flat (touch controls and a button to hide the panel).
+- Done: your own pictures. Place a photo you took in the 3D map, and nebulas (yours and the built-in ones) get a cloud of glowing dots, so they look 3D from every side.
 - Next: Gaia DR3 instead of HYG. Over a billion stars, loaded in chunks as you fly.
 - Next: a Looking Glass display, for real depth without glasses.
 
