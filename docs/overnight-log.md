@@ -32,3 +32,12 @@ Bug found by the advisor: key presses were ignored whenever focus was on any
 H" from `docs/hologram.md` did nothing, and W A S D stopped after moving a
 slider. New `src/keys.ts` (`isTypingTarget`) ignores keys only in text boxes.
 Tested with 2 new unit tests and in headless Chrome (tick Hologram mode, press H, panel hides).
+Merged as #4.
+
+### Small panel fixes
+
+- The "Raised the faintest magnitude" message showed on every black hole visit, even when nothing was raised. It now shows only when the slider moved, and "Back to the Sun" puts the star count back.
+- "Download cutting template" freed the file in the same instant it started the download, which some browsers cancel. It now waits a second.
+- The search suggestions were built from an HTML string; they are now built with DOM calls, so an odd name can't break the page.
+
+Tested in headless Chrome: 452 suggestions load, the status line behaves, and the SVG downloads.

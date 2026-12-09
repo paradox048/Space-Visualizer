@@ -83,6 +83,8 @@ let table: StarTable | null = null;
 let loadedRadius = 0;
 let points: ReturnType<typeof createStarPoints> | null = null;
 let limitMag = 7;
+/** What the status line says when nothing else is going on. */
+let starsStatus = "";
 
 async function loadStars(radiusLy: number) {
   radius.value = String(radiusLy);
@@ -102,7 +104,8 @@ async function loadStars(radiusLy: number) {
     scene.add(points);
     labels.setStars(table);
     loadedRadius = radiusLy;
-    statusEl.textContent = `${cols.count.toLocaleString()} stars within ${radiusLy} ly`;
+    starsStatus = `${cols.count.toLocaleString()} stars within ${radiusLy} ly`;
+    statusEl.textContent = starsStatus;
   } catch (err) {
     console.error(err);
     statusEl.textContent = "Could not reach the backend. Is uvicorn running on port 8000?";
@@ -126,8 +129,10 @@ function visitObject(o: PlacedObject) {
     // very faint from out here, so open up the "exposure" too.
     fly.flyTo(o.position, DeepSky.viewDistance(o), o.position.clone().normalize());
     const needed = o.position.length() > 10000 ? 13 : 11;
-    if (limitMag < needed) setLimit(needed);
-    statusEl.textContent = `Raised the faintest magnitude to ${limitMag} so distant stars show behind the black hole.`;
+    if (limitMag < needed) {
+      setLimit(needed);
+      statusEl.textContent = `Raised the faintest magnitude to ${limitMag} so distant stars show behind the black hole.`;
+    }
   } else {
     fly.flyTo(o.position, DeepSky.viewDistance(o));
   }
@@ -243,7 +248,8 @@ $("template").addEventListener("click", () => {
   const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
   const a = Object.assign(document.createElement("a"), { href: url, download: `pyramid-${bottom}cm.svg` });
   a.click();
-  URL.revokeObjectURL(url);
+  // Give the browser a moment to start the download before freeing the file.
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 
 addEventListener("keydown", (e) => {
@@ -254,6 +260,7 @@ addEventListener("keydown", (e) => {
 $("home").addEventListener("click", () => {
   selected = 0;
   setLimit(7);
+  statusEl.textContent = starsStatus;
   flyTo(new THREE.Vector3(0, 0, 0), 30);
 });
 
@@ -285,7 +292,9 @@ Promise.all([fetchNamedStars(), fetchObjects()]).then(([list, objects]) => {
   named = list.sort((a, b) => a.name.localeCompare(b.name));
   deepSky.set(objects);
   const names = [...objects.map((o) => o.name), ...named.map((s) => s.name)];
-  $("star-names").innerHTML = names.map((n) => `<option value="${n}"></option>`).join("");
+  // Build the <option>s with the DOM rather than an HTML string, so a name
+  // with a quote or < in it can't break the page.
+  $("star-names").replaceChildren(...names.map((n) => Object.assign(document.createElement("option"), { value: n })));
 }).catch((err) => console.error(err));
 
 // ---------- Render loop ----------
