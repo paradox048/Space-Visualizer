@@ -280,3 +280,14 @@ find both stars. New `GET /api/constellations`, a "Constellation lines"
 checkbox (on by default, hidden in hologram mode), 4 backend and 2 frontend
 tests. The README gets a Credits section for HYG, d3-celestial and NASA.
 Screenshot: `docs/constellations.png`.
+Merged as #22.
+
+### README for a portfolio, and small accessibility fixes
+
+The README now opens with a two-line pitch, a 2x2 hero image made from
+existing screenshots (`docs/hero.png`), a feature list, the tech stack, a
+mermaid diagram of how the data flows, and a quick start. Everything below
+it ("Run the backend on Windows" onwards, including "Try this yourself" and
+"Things to read in the code") is unchanged. The status line now announces
+changes to screen readers (`aria-live`), the 3D view has a label, and the
+panel shows a clear outline for keyboard focus.
