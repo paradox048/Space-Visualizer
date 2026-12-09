@@ -17,3 +17,5 @@ Stuck? Each challenge has hints in the step's README. Full answers are in
 `solutions/`, but try for at least 15 minutes before you look.
 
 Python challenges for the backend are in `backend/challenges/`.
+
+Lessons 1, 3, 5, 7 and 8 (everything after step 4) have challenges here too: `npm run challenge lesson1`. The lessons themselves are in `docs/lessons/`.

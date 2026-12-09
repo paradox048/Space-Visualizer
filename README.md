@@ -201,6 +201,8 @@ Each step has code challenges with tests:
 - Step 4: `frontend/challenges/step4/README.md` (`npm run challenge step4`), which ends with building the pyramid
 - Sky backdrop: `backend/challenges/sky/README.md` (`python -m pytest challenges/sky`), then `frontend/challenges/sky/README.md` (`npm run challenge sky`)
 
+Everything added after step 4 (NASA pictures, planets, constellations, phones, the demo site, the sky) is taught in nine lessons in [docs/lessons/](docs/lessons/README.md), each with its own challenges (`lesson1` to `lesson8`, plus `sky`).
+
 The ideas below are more open-ended.
 
 1. Add a `min_dist_ly` filter to `/api/stars`.
