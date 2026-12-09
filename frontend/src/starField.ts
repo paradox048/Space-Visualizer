@@ -67,6 +67,7 @@ const vertexShader = /* glsl */ `
 
   uniform float uPixelRatio;
   uniform float uLimitMag;   // stars fainter than this fade out
+  uniform float uSizeScale;  // 1 normally, bigger in ASCII mode
 
   varying vec3 vColor;
   varying float vAlpha;
@@ -90,7 +91,7 @@ const vertexShader = /* glsl */ `
     float size = clamp(3.0 * pow(max(flux, 1.0), 0.25), 2.0, 64.0);
 
     vColor = aColor;
-    gl_PointSize = size * uPixelRatio;
+    gl_PointSize = size * uSizeScale * uPixelRatio;
     gl_Position = projectionMatrix * mvPosition;
 
     // Skip stars too faint to see at all.
@@ -134,6 +135,7 @@ export function createStarPoints(cols: StarColumns, table: StarTable): THREE.Poi
     uniforms: {
       uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
       uLimitMag: { value: 7.0 },
+      uSizeScale: { value: 1.0 },
     },
     transparent: true,
     depthWrite: false,
