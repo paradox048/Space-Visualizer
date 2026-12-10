@@ -26,6 +26,7 @@ from .images import get_image
 from .planets import load_planets, planets_columns
 from .place import place
 from .objects import BY_ID, objects_table
+from .sky import BANDS, get_sky_image
 
 STATE: dict[str, pd.DataFrame] = {}
 
@@ -119,6 +120,27 @@ def object_image(object_id: str):
     path = get_image(obj.id, obj.image_query)
     if path is None:
         raise HTTPException(404, "Could not fetch an image from NASA right now")
+    return FileResponse(path, media_type="image/jpeg")
+
+
+@app.get("/api/sky")
+def sky_bands():
+    """The all-sky backdrops you can pick, from real telescope surveys."""
+    return [{"id": b.id, "label": b.label, "about": b.about, "image": f"/api/sky/{b.id}"} for b in BANDS.values()]
+
+
+@app.get("/api/sky/{band_id}")
+def sky_image(band_id: str):
+    """A whole-sky picture in one band, from NASA's SkyView (built once, then cached).
+
+    The picture is a plain map: x is right ascension (0h at the left edge,
+    increasing to the right), y is declination (+90 at the top).
+    """
+    if band_id not in BANDS:
+        raise HTTPException(404, "Unknown band")
+    path = get_sky_image(band_id)
+    if path is None:
+        raise HTTPException(503, "Could not get this sky from NASA's SkyView right now")
     return FileResponse(path, media_type="image/jpeg")
 
 
