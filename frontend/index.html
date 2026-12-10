@@ -39,6 +39,20 @@
         <input id="sky-bright" type="range" min="0.1" max="1.5" step="0.05" value="0.6" />
         <p id="sky-about" class="small"></p>
       </div>
+      <label for="time">Time machine: <output id="time-out">Today</output></label>
+      <input id="time" type="range" min="-100" max="100" step="1" value="0" />
+      <div class="buttons">
+        <button id="time-play" type="button">▶ Play</button>
+        <button id="time-now" type="button">Today</button>
+      </div>
+      <p class="small">Each star moves the way it really is moving. Try Alpha Centauri, 28,000 years from now, or watch the Big Dipper bend.</p>
+      <label class="check"><input id="hr" type="checkbox" /> HR diagram: sort the stars by colour and brightness</label>
+      <label for="stereo">3D glasses</label>
+      <select id="stereo">
+        <option value="off">Off</option>
+        <option value="anaglyph">Red-cyan glasses</option>
+        <option value="side-by-side">Side by side (phone VR viewer)</option>
+      </select>
       <label class="check"><input id="ascii" type="checkbox" /> ASCII art mode</label>
       <label class="check"><input id="holo" type="checkbox" /> Hologram mode (Pepper's ghost)</label>
       <div id="holo-options" hidden>
@@ -71,6 +85,19 @@
           <button type="submit">Place it</button>
           <p id="own-out" class="small">Tip: look up the position and distance on Wikipedia. It stays until you reload.</p>
         </form>
+      </details>
+
+      <details id="capture">
+        <summary>Save pictures, videos and 3D quilts</summary>
+        <div class="buttons">
+          <button id="save-png" type="button">Save a picture</button>
+          <button id="record" type="button">● Record video</button>
+        </div>
+        <p id="capture-out" class="small">Tip: in hologram mode, record 30 seconds and loop the video on a phone under the pyramid. No computer needed.</p>
+        <label for="quilt-preset">Looking Glass display</label>
+        <select id="quilt-preset"></select>
+        <button id="save-quilt" type="button">Save a quilt image</button>
+        <p class="small">A quilt is many views side by side. Open it in Looking Glass Studio to see it as a hologram (see docs/hologram.md).</p>
       </details>
 
       <details id="apod">

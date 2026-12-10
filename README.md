@@ -13,6 +13,10 @@ Fly through a 3D map of over 100,000 real stars, nebulas and black holes, built 
 - **The real sky behind it all.** Whole-sky maps from NASA's SkyView in visible light, infrared, X-ray and radio, read from FITS files with astropy and painted on a ball around the camera. Black holes bend it.
 - **Your own pictures.** Load a telescope photo, type where it is in the sky, and it appears in 3D.
 - **Hologram mode.** Four views laid out for a Pepper's ghost pyramid, a printable cutting template, and a hands-free tour. See [docs/hologram.md](docs/hologram.md).
+- **Time machine.** Every star moves along its measured velocity, 100,000 years into the past or the future. Constellations bend and Alpha Centauri comes within 3 light years.
+- **HR diagram.** One click morphs the 3D map into the Hertzsprung-Russell diagram, so you can see the main sequence, giants and white dwarfs form out of the same stars.
+- **Real depth.** Red-cyan glasses mode, side-by-side for a phone VR viewer, and quilt images for Looking Glass holographic displays.
+- **Save and share.** Save a picture, record a video (loop it on a phone under the pyramid, no computer needed), or save a Looking Glass quilt.
 - **ASCII art mode**, constellation lines, and a phone-friendly layout.
 
 **Tech:** Python, FastAPI, pandas, NumPy, astropy, Pillow, httpx and pytest on the backend. TypeScript, three.js, GLSL shaders, Vite and Vitest on the frontend. GitHub Actions runs both test suites on every pull request.
@@ -96,6 +100,10 @@ Other commands, all from the `frontend` folder:
 - Stars with known planets have a small green ring around them (untick "Ring stars with known planets" to hide them), and list their planets in the info box (name, size or mass, how long a year is there, and when it was found). Try Ran (epsilon Eridani), Pollux or Fomalhaut.
 - "Place your own picture" puts a photo you took (or found) into the 3D map: pick the file, type its position (like `05h35m17s` and `-05d23m28s`, or plain numbers in hours and degrees), its distance and its width in light years. The picture stays on your computer, and it lasts until you reload the page.
 - "Astronomy Picture of the Day" at the bottom of the panel shows NASA's picture for today.
+- "Time machine" moves every star along its real velocity, up to 100,000 years into the past or the future. "Play" runs time forward. Constellation lines move with their stars, and the info box gives the distance and brightness from Earth for that time. Try going 28,000 years ahead: Alpha Centauri is then about 3 ly from the Sun and one of the brightest stars in our sky. (Straight lines are a good guess for this long; over millions of years, stars curve around the galaxy.)
+- "HR diagram" lifts every star out of space and sorts it by colour (left is hot and blue, right cool and red) and true brightness (up is brighter). Hover or click a star to see its values. Stars whose colour hasn't been measured fade out.
+- "3D glasses" gives real depth. "Red-cyan glasses" needs a pair of cheap paper anaglyph glasses (red on the left eye). "Side by side" is for a phone in a cardboard VR viewer. Whatever you flew to sits at the screen's surface; nearer stars float out of it.
+- "Save pictures, videos and 3D quilts" saves a PNG of the view, records a video (MP4 or WebM, depending on the browser), or draws a quilt for a Looking Glass display (see [docs/hologram.md](docs/hologram.md)).
 - "ASCII art mode" redraws the whole scene as text characters, coloured like the stars. It's slower, so load fewer stars if it stutters.
 
 One unit in the scene is one light year, and the Sun is at the centre. The circular grid lies in the plane of Earth's equator, with the north celestial pole straight up.
@@ -138,7 +146,7 @@ Run `npm run build` again afterwards, so `frontend/dist` is the normal app again
 | Endpoint | What it returns |
 | --- | --- |
 | `GET /api/health` | `{ok, stars}` with the number of stars loaded |
-| `GET /api/stars?max_dist_ly=&max_mag=&limit=` | Stars as parallel arrays: `x, y, z` (light years), `r, g, b` (colour 0..1), `mag`, `name`, ... |
+| `GET /api/stars?max_dist_ly=&max_mag=&limit=` | Stars as parallel arrays: `x, y, z` (light years), `r, g, b` (colour 0..1), `mag`, `name`, `ci` (B-V, or null), `vx, vy, vz` (ly per 1000 years), ... |
 | `GET /api/stars/named` | Only the stars with a proper name, for labels |
 | `GET /api/objects` | Nebulas and black holes with `x, y, z`, size or mass, and a short description |
 | `GET /api/objects/{id}/image` | A picture of a nebula from NASA's image library, downloaded once and cached in `backend/data/images/` |
@@ -192,6 +200,14 @@ The sky backdrop:
 - `backend/app/sky.py`: downloading FITS files (the telescope file format), using the WCS in their header to find which pixel looks where, resampling onto a plain RA/Dec map, an asinh stretch, and combining three filters into one colour picture.
 - `frontend/src/sky.ts`: a ball that moves with the camera so it looks infinitely far away, and a shader that turns each viewing direction into RA and Dec.
 
+Time, the HR diagram and real depth:
+
+- `frontend/src/timeTravel.ts`: position plus velocity times time, and where the velocities come from (proper motion plus the Doppler shift).
+- `frontend/src/hrDiagram.ts`: mapping colour and true brightness onto a chart, and morphing between two layouts with an easing curve. `src/starField.ts` has the `uFlat` uniform that makes every star visible on the chart.
+- `frontend/src/stereo.ts`: two eyes, and why they have to be light years apart here.
+- `frontend/src/quilt.ts` then `src/quiltRender.ts`: a fan of cameras, the projection matrix shear that keeps them all aimed at the same spot, and reading pixels back from the graphics card.
+- `frontend/src/capture.ts`: recording a canvas to video with `MediaRecorder`.
+
 ## Try this yourself
 
 Each step has code challenges with tests:
@@ -220,7 +236,8 @@ All four steps of the plan are done, and step 5 has started:
 - Done: the real sky. Whole-sky telescope surveys from NASA's SkyView behind everything, in four bands.
 - Done: your own pictures. Place a photo you took in the 3D map, and nebulas (yours and the built-in ones) get a cloud of glowing dots, so they look 3D from every side.
 - Next: Gaia DR3 instead of HYG. Over a billion stars, loaded in chunks as you fly.
-- Next: a Looking Glass display, for real depth without glasses.
+- Done: real depth. Red-cyan glasses, side-by-side VR, and quilt images for a Looking Glass display.
+- Next: drive a Looking Glass live from the browser (its WebXR library), instead of saving quilts.
 
 See [docs/overnight-log.md](docs/overnight-log.md) for what was built on the night of 9 December and why.
 

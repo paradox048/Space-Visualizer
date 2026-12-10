@@ -29,6 +29,11 @@ export class StarLabels {
     }
   }
 
+  /** Move the labels after the stars moved (time machine, HR diagram). */
+  refresh(table: StarTable) {
+    for (const { index, obj } of this.items) obj.position.fromArray(table.positions, index * 3);
+  }
+
   /** Show only the brightest named stars, as seen from the camera right now. */
   update(table: StarTable, camera: THREE.Camera, limitMag: number) {
     const ranked = this.items

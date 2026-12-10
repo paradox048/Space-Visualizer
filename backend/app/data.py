@@ -23,6 +23,9 @@ RAW_CSV = DATA_DIR / "hygdata_v41.csv"
 
 PARSEC_TO_LY = 3.26156
 
+# Years in a "kyr" (a thousand years), the unit the time machine works in.
+KYR = 1000
+
 # HYG uses 100000 pc as a placeholder for "distance unknown".
 UNKNOWN_DISTANCE_PC = 100_000
 
@@ -89,7 +92,8 @@ def load_stars(path: Path | None = None) -> pd.DataFrame:
     path = path or download_catalog()
     # hip, hd and gl are the star's number in other catalogs (Hipparcos,
     # Henry Draper, Gliese). planets.py uses them to find each star's planets.
-    cols = ["id", "hip", "hd", "gl", "proper", "ra", "dec", "dist", "mag", "absmag", "spect", "ci", "con"]
+    # vx, vy, vz are how fast each star moves, in parsecs per year (see time travel below).
+    cols = ["id", "hip", "hd", "gl", "proper", "ra", "dec", "dist", "mag", "absmag", "spect", "ci", "con", "vx", "vy", "vz"]
     df = pd.read_csv(path, usecols=cols, low_memory=False)
 
     # Drop stars with no usable distance.
@@ -98,7 +102,17 @@ def load_stars(path: Path | None = None) -> pd.DataFrame:
     df["dist_ly"] = df["dist"] * PARSEC_TO_LY
     df["x"], df["y"], df["z"] = sky_to_cartesian(df["ra"], df["dec"], df["dist_ly"])
 
-    # Missing colour index -> assume a Sun-like 0.65.
+    # Velocities, in light years per 1000 years. HYG gives them in parsecs per
+    # year, in the same equatorial frame as x, y, z, measured from the Sun.
+    # They come from each star's proper motion (how fast it crawls across the
+    # sky) plus its radial velocity (toward or away from us, from the Doppler
+    # shift). Stars with no radial velocity only get the sideways part.
+    for c in ("vx", "vy", "vz"):
+        df[c] = df[c].fillna(0.0) * PARSEC_TO_LY * KYR
+
+    # Missing colour index -> assume a Sun-like 0.65 for drawing, but remember
+    # it was a guess so the HR diagram can leave those stars out.
+    df["ci_known"] = df["ci"].notna()
     df["ci"] = df["ci"].fillna(0.65)
     rgb = bv_to_rgb(df["ci"].to_numpy())
     df["r"], df["g"], df["b"] = rgb[:, 0], rgb[:, 1], rgb[:, 2]

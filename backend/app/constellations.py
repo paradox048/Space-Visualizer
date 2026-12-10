@@ -79,4 +79,11 @@ def constellation_segments(stars: pd.DataFrame, path: Path = LINES_FILE) -> dict
         "b_id": [int(v) for v in bright["id"].to_numpy()[b_rows]],
         "x1": col(a_rows, "x"), "y1": col(a_rows, "y"), "z1": col(a_rows, "z"),
         "x2": col(b_rows, "x"), "y2": col(b_rows, "y"), "z2": col(b_rows, "z"),
+        # Each end's velocity in ly per 1000 years, so the figures can move
+        # with the time machine. 0 if the table has no velocities.
+        **{
+            f"{axis}{end}": col(rows, axis, 5) if axis in bright else [0.0] * len(rows)
+            for end, rows in (("1", a_rows), ("2", b_rows))
+            for axis in ("vx", "vy", "vz")
+        },
     }
