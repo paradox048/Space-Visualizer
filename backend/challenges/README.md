@@ -12,3 +12,5 @@ The tests fail until you fill in `challenges/step3/challenges.py`. Hints are in
 for 15 minutes before you peek).
 
 TypeScript challenges for the frontend are in `frontend/challenges/`.
+
+Lessons 2, 3, 4 and 6 (everything after step 4) have challenges here too: `python -m pytest challenges/lesson2`. The lessons themselves are in `docs/lessons/`.
