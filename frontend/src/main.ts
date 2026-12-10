@@ -6,10 +6,10 @@ import { AsciiEffect } from "three/addons/effects/AsciiEffect.js";
 import { CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
 import { DEMO_RADIUS_LY, fetchConstellations, fetchNamedStars, fetchObjects, fetchPlanets, fetchSkyBands, fetchStars, isDemo, type NamedStar, type SkyBand } from "./api";
 import { SkyBackdrop } from "./sky";
-import { createConstellationLines } from "./constellations";
+import { createConstellationLines, segmentPositions } from "./constellations";
 import { planetLine, planetsByStar, type Planet } from "./planets";
 import { PlanetMarkers } from "./planetMarkers";
-import { apparentMagnitude, equatorialToScene } from "./astro";
+import { apparentMagnitude, equatorialToScene, SUN_ABSMAG } from "./astro";
 import { buildStarTable, createStarPoints, type StarTable } from "./starField";
 import { pickStar } from "./picking";
 import { StarLabels } from "./labels";
@@ -22,9 +22,20 @@ import { isTypingTarget } from "./keys";
 import { setupApod } from "./apod";
 import { tourStops } from "./tour";
 import { isOwnPicture, ownPictureObject } from "./ownPicture";
+import { describeKyr, MAX_KYR, moveAlong, segmentVelocities, starVelocities } from "./timeTravel";
+import { blend, easeInOut, hrPoint, hrPositions, REGIONS, WIDTH as HR_WIDTH, HEIGHT as HR_HEIGHT } from "./hrDiagram";
+import { StereoView, type StereoMode } from "./stereo";
+import { CanvasRecorder, captureName, download } from "./capture";
+import { QUILT_PRESETS, quiltFileName } from "./quilt";
+import { renderQuilt } from "./quiltRender";
+import { CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
 
 /** How long the tour stays at each place. */
 const TOUR_SECONDS = 20;
+/** How fast "Play" runs the time machine, in thousands of years per second. */
+const PLAY_KYR_PER_SECOND = 4;
+/** How long the morph into (or out of) the HR diagram takes, in seconds. */
+const HR_SECONDS = 2.5;
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const statusEl = $<HTMLParagraphElement>("status");
@@ -81,8 +92,15 @@ scene.add(labels.group);
 // Constellation lines, filled in when /api/constellations answers.
 const constellationGroup = new THREE.Group();
 scene.add(constellationGroup);
+/** Where the lines start (today) and how fast their ends move, for the time machine. */
+let constellationLines: { lines: THREE.LineSegments; start: Float32Array; velocity: Float32Array } | null = null;
 fetchConstellations()
-  .then((cols) => constellationGroup.add(createConstellationLines(cols)))
+  .then((cols) => {
+    const lines = createConstellationLines(cols);
+    constellationLines = { lines, start: segmentPositions(cols), velocity: segmentVelocities(cols) };
+    constellationGroup.add(lines);
+    if (kyr !== 0) updateStarPositions();
+  })
   .catch((err) => console.error(err));
 
 const planetMarkers = new PlanetMarkers();
@@ -134,6 +152,9 @@ const lensing = new LensingPass(renderer);
 const hologram = new HologramRenderer(renderer);
 let hologramMode = false;
 
+// Red-cyan glasses and side-by-side VR (see stereo.ts).
+const stereo = new StereoView(renderer);
+
 addEventListener("resize", () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
@@ -141,6 +162,7 @@ addEventListener("resize", () => {
   labelRenderer.setSize(innerWidth, innerHeight);
   ascii.setSize(innerWidth, innerHeight);
   lensing.setSize();
+  stereo.setSize(innerWidth, innerHeight);
 });
 
 // ---------- Loading stars ----------
@@ -148,6 +170,11 @@ addEventListener("resize", () => {
 let table: StarTable | null = null;
 let loadedRadius = 0;
 let points: ReturnType<typeof createStarPoints> | null = null;
+/** Where each loaded star is today, how fast it moves, and its spot on the HR diagram. */
+let starStart: Float32Array = new Float32Array(0);
+let starVelocity: Float32Array = new Float32Array(0);
+let starHr: Float32Array = new Float32Array(0);
+let starCi: Float32Array = new Float32Array(0);
 let limitMag = 7;
 /** What the status line says when nothing else is going on. */
 let starsStatus = "";
@@ -174,10 +201,25 @@ async function loadStars(radiusLy: number) {
     }
     table = buildStarTable(cols);
     points = createStarPoints(cols, table);
+    starStart = table.positions.slice();
+    starVelocity = starVelocities(cols);
+    starCi = new Float32Array(table.count);
+    starCi[0] = 0.656; // the Sun
+    // Old demo snapshots have no colour index: call those stars Sun-coloured.
+    // Stars with no measured colour fade out on the HR diagram.
+    const hide = new Float32Array(table.count);
+    for (let i = 0; i < cols.count; i++) {
+      const ci = cols.ci?.[i];
+      starCi[i + 1] = ci ?? 0.65;
+      hide[i + 1] = ci == null ? 1 : 0;
+    }
+    points.geometry.setAttribute("aHideInHr", new THREE.BufferAttribute(hide, 1));
+    starHr = hrPositions(starCi, table.absmag);
     points.material.uniforms.uLimitMag.value = limitMag;
     points.material.uniforms.uSizeScale.value = asciiMode ? 4 : 1;
     scene.add(points);
     labels.setStars(table);
+    updateStarPositions(); // in case the time machine or HR diagram is on
     markPlanetStars();
     if (selectedId !== null) {
       const row = table.ids.indexOf(selectedId);
@@ -264,14 +306,20 @@ function showInfo(i: number | null) {
   const pos = new THREE.Vector3().fromArray(table.positions, i * 3);
   const fromCam = pos.distanceTo(camera.position);
   const name = table.names[i] || `HYG ${table.ids[i]}`;
+  // With the time machine on, the distance from the Sun (and so how bright it
+  // looks from Earth) is worked out for that time.
+  const sunDist = kyr === 0 ? table.distLy[i] : new THREE.Vector3().fromArray(starStart, i * 3).addScaledVector(new THREE.Vector3().fromArray(starVelocity, i * 3), kyr).length();
+  const when = kyr === 0 ? "" : ` (${describeKyr(kyr)})`;
   const rows = [
     `<strong>${name}</strong>`,
-    i === 0 ? "Our star" : `${table.distLy[i].toFixed(2)} ly from the Sun`,
-    `${fromCam.toFixed(2)} ly from you`,
+    i === 0 ? "Our star" : `${sunDist.toFixed(2)} ly from the Sun${when}`,
+    hrMorph > 0 ? "" : `${fromCam.toFixed(2)} ly from you`,
     table.spect[i] && `Spectral type ${table.spect[i]}`,
     table.con[i] && `Constellation ${table.con[i]}`,
-    i === 0 ? "" : `Magnitude from Earth ${table.mag[i].toFixed(2)}`,
-    `Magnitude from here ${apparentMagnitude(table.absmag[i], fromCam).toFixed(2)}`,
+    hrMorph > 0 && i < table.count ? `Colour index (B-V) ${starCi[i].toFixed(2)}` : "",
+    `Absolute magnitude ${table.absmag[i].toFixed(2)}${i === 0 ? "" : ` (the Sun's is ${SUN_ABSMAG})`}`,
+    i === 0 ? "" : `Magnitude from Earth ${(kyr === 0 ? table.mag[i] : apparentMagnitude(table.absmag[i], sunDist)).toFixed(2)}`,
+    hrMorph > 0 ? "" : `Magnitude from here ${apparentMagnitude(table.absmag[i], fromCam).toFixed(2)}`,
   ];
   const found = planets.get(table.ids[i]);
   if (found) {
@@ -304,6 +352,12 @@ appEl.addEventListener("pointerup", (e) => {
   if (Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 4 || !table) return;
   // In hologram mode the screen shows four other views, so a click can't be matched to a star.
   if (hologramMode) return;
+  // On the HR diagram every star is drawn, so every star can be clicked; it
+  // just shows its details instead of flying there.
+  if (hrMorph > 0) {
+    selected = pickStar(table, camera, e.clientX, e.clientY, innerWidth, innerHeight, 99);
+    return;
+  }
   const i = pickStar(table, camera, e.clientX, e.clientY, innerWidth, innerHeight, limitMag);
   if (i !== null) {
     flyTo(new THREE.Vector3().fromArray(table.positions, i * 3));
@@ -319,7 +373,7 @@ appEl.addEventListener("pointermove", (e) => {
   const now = performance.now();
   if (now - lastHover < 80 || !table || e.buttons) return; // throttle, skip while dragging
   lastHover = now;
-  hovered = pickStar(table, camera, e.clientX, e.clientY, innerWidth, innerHeight, limitMag);
+  hovered = pickStar(table, camera, e.clientX, e.clientY, innerWidth, innerHeight, hrMorph > 0 ? 99 : limitMag);
   appEl.style.cursor = hovered === null ? "" : "pointer";
 });
 
@@ -440,7 +494,11 @@ async function goTo(name: string): Promise<boolean> {
   if (star.dist_ly > loadedRadius) {
     await loadStars(Math.min(Math.ceil((star.dist_ly + 50) / 25) * 25, 1000));
   }
-  const pos = new THREE.Vector3(...equatorialToScene(star.x, star.y, star.z));
+  // Use where the star is now, which the time machine may have changed.
+  const row = table ? table.ids.indexOf(star.id) : -1;
+  const pos = table && row !== -1
+    ? new THREE.Vector3().fromArray(table.positions, row * 3)
+    : new THREE.Vector3(...equatorialToScene(star.x, star.y, star.z));
   flyTo(pos);
   setHash(star.name);
   selected = table ? table.ids.indexOf(star.id) : null;
@@ -554,6 +612,163 @@ skySelect.addEventListener("change", () => void chooseSky(skySelect.value));
 const skyBright = document.getElementById("sky-bright") as HTMLInputElement;
 skyBright.addEventListener("input", () => (skyBackdrop.brightness = Number(skyBright.value)));
 
+// ---------- Time machine and HR diagram ----------
+
+/** The time machine's setting, in thousands of years from today (negative is the past). */
+let kyr = 0;
+/** 0 = stars where they are in space, 1 = laid out as an HR diagram, in between while morphing. */
+let hrMorph = 0;
+let hrGoal = 0;
+let playing = false;
+
+/**
+ * Put every star (and constellation line, label and planet ring) where the
+ * time machine and the HR diagram say it should be. Cheap enough to run
+ * every frame while something is moving: 20,000 stars is 60,000 numbers.
+ */
+function updateStarPositions() {
+  if (table && points) {
+    moveAlong(starStart, starVelocity, kyr, table.positions);
+    if (hrMorph > 0) blend(table.positions, starHr, easeInOut(hrMorph), table.positions);
+    points.geometry.attributes.position.needsUpdate = true;
+    points.material.uniforms.uFlat.value = easeInOut(hrMorph);
+    labels.refresh(table);
+    markPlanetStars();
+  }
+  if (constellationLines) {
+    const attr = constellationLines.lines.geometry.attributes.position as THREE.BufferAttribute;
+    moveAlong(constellationLines.start, constellationLines.velocity, kyr, attr.array as Float32Array);
+    attr.needsUpdate = true;
+  }
+}
+
+const timeSlider = $<HTMLInputElement>("time");
+const playButton = $<HTMLButtonElement>("time-play");
+function setKyr(value: number) {
+  kyr = Math.max(-MAX_KYR, Math.min(MAX_KYR, value));
+  timeSlider.value = String(Math.round(kyr));
+  $("time-out").textContent = describeKyr(Math.round(kyr));
+  updateStarPositions();
+}
+function setPlaying(on: boolean) {
+  playing = on;
+  playButton.textContent = on ? "❚❚ Pause" : "▶ Play";
+}
+timeSlider.addEventListener("input", () => {
+  setPlaying(false);
+  setKyr(Number(timeSlider.value));
+});
+playButton.addEventListener("click", () => {
+  if (!playing && kyr >= MAX_KYR) setKyr(-MAX_KYR); // at the end: start again from the past
+  setPlaying(!playing);
+});
+$("time-now").addEventListener("click", () => {
+  setPlaying(false);
+  setKyr(0);
+});
+
+// The chart's frame and the names of its regions.
+const hrGroup = new THREE.Group();
+{
+  const w = HR_WIDTH / 2, h = HR_HEIGHT / 2;
+  const frame = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.PlaneGeometry(2 * w, 2 * h)),
+    new THREE.LineBasicMaterial({ color: 0x3a4f78, transparent: true, opacity: 0.6 }),
+  );
+  hrGroup.add(frame);
+  for (const r of REGIONS) {
+    const el = Object.assign(document.createElement("div"), { className: "hr-label", textContent: r.label });
+    const label = new CSS2DObject(el);
+    label.position.set(...hrPoint(r.ci, r.absmag));
+    hrGroup.add(label);
+  }
+}
+hrGroup.visible = false;
+scene.add(hrGroup);
+
+$<HTMLInputElement>("hr").addEventListener("change", (e) => {
+  hrGoal = (e.target as HTMLInputElement).checked ? 1 : 0;
+  selected = null;
+  if (hrGoal === 1) {
+    // Stand back from the chart, face on. It's centred where the Sun is in space.
+    // Aim a little left of centre so the panel doesn't cover the hot end.
+    fly.flyTo(new THREE.Vector3(-20, 0, 0), 150, new THREE.Vector3(0, 0, 1));
+    statusEl.textContent = "Most stars land on the main sequence. Click any star to see where it sits.";
+  } else {
+    statusEl.textContent = starsStatus;
+  }
+});
+
+// ---------- 3D glasses ----------
+
+$<HTMLSelectElement>("stereo").addEventListener("change", (e) => {
+  stereo.mode = (e.target as HTMLSelectElement).value as StereoMode;
+  // Name tags are drawn in HTML on top, so they'd only be right for one eye.
+  labelRenderer.domElement.style.display = stereo.mode === "off" && !hologramMode ? "" : "none";
+});
+
+// ---------- Saving pictures, videos and quilts ----------
+
+const captureOut = $("capture-out");
+/** What we're looking at, for file names. */
+function placeName() {
+  return decodeURIComponent(location.hash.slice(1)) || "space";
+}
+
+let savePictureNextFrame = false;
+$("save-png").addEventListener("click", () => {
+  if (asciiMode) {
+    captureOut.textContent = "ASCII art mode is text, not a picture. Turn it off to save one.";
+    return;
+  }
+  savePictureNextFrame = true; // saved right after the next frame is drawn
+});
+
+const recorder = new CanvasRecorder();
+const recordButton = $<HTMLButtonElement>("record");
+recordButton.addEventListener("click", async () => {
+  if (recorder.recording) {
+    recordButton.textContent = "● Record video";
+    recordButton.classList.remove("recording");
+    const video = await recorder.stop();
+    if (video) {
+      download(video.blob, captureName(placeName(), video.ext));
+      captureOut.textContent = `Saved a ${(video.blob.size / 1e6).toFixed(1)} MB ${video.ext.toUpperCase()} video.`;
+    }
+    return;
+  }
+  if (asciiMode) {
+    captureOut.textContent = "ASCII art mode can't be recorded. Turn it off first.";
+    return;
+  }
+  if (!recorder.start(renderer.domElement)) {
+    captureOut.textContent = "This browser can't record video. Try Chrome, Edge or Firefox.";
+    return;
+  }
+  recordButton.textContent = "■ Stop and save";
+  recordButton.classList.add("recording");
+  captureOut.textContent = "Recording. Fly around, then press Stop.";
+});
+
+const quiltSelect = $<HTMLSelectElement>("quilt-preset");
+for (const p of QUILT_PRESETS) quiltSelect.append(new Option(`${p.label} (${p.columns}×${p.rows} views)`, p.id));
+$("save-quilt").addEventListener("click", async () => {
+  const preset = QUILT_PRESETS.find((p) => p.id === quiltSelect.value) ?? QUILT_PRESETS[0];
+  captureOut.textContent = `Drawing ${preset.columns * preset.rows} views…`;
+  // Let the message show before the browser gets busy.
+  await new Promise((r) => setTimeout(r, 30));
+  try {
+    // Whatever you flew to sits at the display's surface.
+    const focusDist = Math.max(camera.position.distanceTo(fly.focus), 0.05);
+    const blob = await renderQuilt(renderer, scene, camera, focusDist, preset);
+    download(blob, quiltFileName(placeName(), preset));
+    captureOut.textContent = "Saved. Drop it into Looking Glass Studio, which reads the layout from the file name.";
+  } catch (err) {
+    console.error(err);
+    captureOut.textContent = "Couldn't draw the quilt. This graphics card may not handle pictures that big.";
+  }
+});
+
 // ---------- Render loop ----------
 
 const timer = new THREE.Timer();
@@ -562,6 +777,26 @@ renderer.setAnimationLoop((time) => {
   timer.update(time);
   const dt = timer.getDelta();
   fly.update(dt);
+  // Time machine playing, or a morph in or out of the HR diagram under way?
+  let moved = false;
+  if (playing) {
+    setKyr(kyr + PLAY_KYR_PER_SECOND * dt);
+    if (kyr >= MAX_KYR) setPlaying(false);
+  }
+  if (hrMorph !== hrGoal) {
+    const step = dt / HR_SECONDS;
+    hrMorph = hrGoal > hrMorph ? Math.min(hrMorph + step, 1) : Math.max(hrMorph - step, 0);
+    moved = true;
+  }
+  if (moved) updateStarPositions();
+  hrGroup.visible = hrMorph === 1;
+  // Nebulas and black holes aren't stars, so they leave the chart.
+  deepSky.group.visible = hrMorph === 0;
+  // Every star is the same distance away on the chart, so the names would just pile up.
+  labels.group.visible = hrMorph === 0;
+  // The grid and constellations mean nothing on the HR diagram.
+  grid.visible = !hologramMode && hrMorph === 0;
+  constellationGroup.visible = !hologramMode && hrMorph === 0 && $<HTMLInputElement>("constellations").checked;
   if (table && frame++ % 10 === 0) labels.update(table, camera, limitMag);
   if (hologramMode) infoEl.hidden = true;
   else showInfo(hovered ?? selected);
@@ -574,11 +809,22 @@ renderer.setAnimationLoop((time) => {
     hologram.render(scene, fly.focus, camera.position, dt, lenses);
   } else if (asciiMode) {
     ascii.render(scene, camera);
+  } else if (stereo.mode !== "off") {
+    stereo.render(scene, camera, camera.position.distanceTo(fly.focus));
   } else {
     // Draw through the lensing pass if a black hole is on screen, otherwise normally.
     if (!lensing.render(scene, camera, lenses)) renderer.render(scene, camera);
   }
   labelRenderer.render(scene, camera);
+  // Read the picture straight after drawing it, before the browser clears the canvas.
+  if (savePictureNextFrame) {
+    savePictureNextFrame = false;
+    renderer.domElement.toBlob((blob) => {
+      if (!blob) return;
+      download(blob, captureName(placeName(), "png"));
+      captureOut.textContent = "Saved a picture.";
+    }, "image/png");
+  }
 });
 
 /** The first bubble of stars. Opening a #name link waits for it (see above). */

@@ -90,6 +90,13 @@ def stars(
         "b": r("b"),
         "spect": sel["spect"].tolist(),
         "con": sel["con"].tolist(),
+        # B-V colour index (bluer stars are smaller), for the HR diagram.
+        # null when the catalog doesn't know it.
+        "ci": [round(c, 3) if known else None for c, known in zip(sel["ci"], sel["ci_known"])],
+        # Velocity in light years per 1000 years, for the time machine.
+        "vx": r("vx", 5),
+        "vy": r("vy", 5),
+        "vz": r("vz", 5),
     }
 
 

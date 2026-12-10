@@ -56,3 +56,14 @@ def test_endpoint_with_the_real_catalog():
     assert data["count"] > 500  # almost every line finds its stars
     assert "Ori" in data["name"] and "UMa" in data["name"]
     assert len(data["x1"]) == data["count"]
+
+
+def test_segments_carry_velocities_for_the_time_machine(tmp_path):
+    path = write_lines(tmp_path, [[[0.0, 0.0], [15.0, 10.0]]])
+    stars = tiny_stars().assign(vx=[0.1, 0.2, 0.3, 0.4], vy=0.0, vz=0.0)
+    seg = constellations.constellation_segments(stars, path)
+    assert seg["count"] == 1
+    assert seg["vx1"] == [0.1] and seg["vx2"] == [0.2]
+    # Without velocities in the table, the lines just stay put.
+    still = constellations.constellation_segments(tiny_stars(), path)
+    assert still["vx1"] == [0.0] and still["vz2"] == [0.0]

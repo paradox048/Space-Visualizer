@@ -64,10 +64,12 @@ export function buildStarTable(cols: StarColumns): StarTable {
 const vertexShader = /* glsl */ `
   attribute vec3 aColor;
   attribute float aAbsMag;
+  attribute float aHideInHr; // 1 for stars whose colour isn't known, so they have no place on the HR diagram
 
   uniform float uPixelRatio;
   uniform float uLimitMag;   // stars fainter than this fade out
   uniform float uSizeScale;  // 1 normally, bigger in ASCII mode
+  uniform float uFlat;       // 0 normally, 1 in the HR diagram: every star visible, brighter ones bigger
 
   varying vec3 vColor;
   varying float vAlpha;
@@ -81,13 +83,16 @@ const vertexShader = /* glsl */ `
 
     // Apparent magnitude from where the camera is (same formula as astro.ts).
     float apparentMag = aAbsMag + 5.0 * log(distPc / 10.0) / log(10.0);
+    // In the HR diagram distance means nothing, so show every star, sized by
+    // its true brightness instead.
+    apparentMag = mix(apparentMag, uLimitMag - 2.5 + 0.1 * aAbsMag, uFlat);
 
     // Brightness relative to the limit: 1 at the limit, 100 at 5 mags brighter.
     float flux = pow(10.0, -0.4 * (apparentMag - uLimitMag));
 
     // Faint stars get dimmer; bright stars get bigger (the 4th root keeps
     // Sirius from filling the screen).
-    vAlpha = clamp(flux, 0.0, 1.0);
+    vAlpha = clamp(flux, 0.0, 1.0) * (1.0 - aHideInHr * uFlat);
     float size = clamp(3.0 * pow(max(flux, 1.0), 0.25), 2.0, 64.0);
 
     vColor = aColor;
@@ -136,6 +141,7 @@ export function createStarPoints(cols: StarColumns, table: StarTable): THREE.Poi
       uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
       uLimitMag: { value: 7.0 },
       uSizeScale: { value: 1.0 },
+      uFlat: { value: 0.0 },
     },
     transparent: true,
     depthWrite: false,

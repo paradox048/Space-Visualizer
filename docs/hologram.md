@@ -49,7 +49,37 @@ that (see `pyramidFace` in `frontend/src/hologram/layout.ts`).
 
 If the pictures look upside down, tick **Flip pictures** (or turn the pyramid the other way up). Reflections also swap left and right; see the bonus challenge in `frontend/challenges/step4/README.md`.
 
-## Later: a real 3D display
+## Run it without a computer
 
-A Looking Glass display (about $300) shows true depth without glasses, and
-three.js can drive it. That would be a good step 5.
+Open **Save pictures, videos and 3D quilts** in the panel, press **Record
+video**, let the hologram spin (or the tour run) for 30 seconds or so, then
+press **Stop and save**. Copy the video to the phone, play it full screen on
+loop, and put the pyramid on top. Turn on hologram mode *before* recording, so
+the video has the four views.
+
+## Real depth for a few dollars: red-cyan glasses
+
+Pick **3D glasses → Red-cyan glasses** and look through a pair of paper
+anaglyph glasses (red lens on the left eye). Whatever you flew to sits at the
+screen's surface, and nearer stars float out toward you. **Side by side**
+does the same for a phone in a cardboard VR viewer.
+
+## A Looking Glass display
+
+A Looking Glass display shows true depth without glasses, to several people
+at once. It needs a *quilt*: the scene drawn from many cameras in a row, tiled
+into one image (view 0, the leftmost, in the bottom-left corner).
+
+1. Fly to something and frame it the way you want.
+2. In **Save pictures, videos and 3D quilts**, pick your display (Portrait, Go
+   or 16") and press **Save a quilt image**.
+3. Open the file in Looking Glass Studio. The name ends in something like
+   `_qs8x6a0.75`, which tells Studio the layout (8 columns, 6 rows, aspect 0.75),
+   so it shows up as a hologram with no settings to change.
+
+The thing you flew to appears at the display's surface; nearer stars pop out
+and farther ones sink in. The same quilts can be sent to lenticular printing
+services, for a 3D postcard. The maths is in `frontend/src/quilt.ts`.
+
+Next step: show the scene on a Looking Glass live, using its WebXR library,
+so you can fly around in the hologram.

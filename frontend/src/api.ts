@@ -54,6 +54,12 @@ export interface StarColumns {
   b: number[];
   spect: string[];
   con: string[];
+  /** B-V colour index, for the HR diagram. Missing in demo snapshots made before it existed. */
+  ci?: (number | null)[];
+  /** Velocity in light years per 1000 years (equatorial frame), for the time machine. */
+  vx?: number[];
+  vy?: number[];
+  vz?: number[];
 }
 
 export interface NamedStar {
@@ -171,6 +177,9 @@ export interface ConstellationColumns {
   b_id: number[];
   x1: number[]; y1: number[]; z1: number[];
   x2: number[]; y2: number[]; z2: number[];
+  /** Each end's velocity in ly per 1000 years, for the time machine. */
+  vx1?: number[]; vy1?: number[]; vz1?: number[];
+  vx2?: number[]; vy2?: number[]; vz2?: number[];
 }
 
 export function fetchConstellations(): Promise<ConstellationColumns> {

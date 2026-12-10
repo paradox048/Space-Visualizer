@@ -35,3 +35,27 @@ def test_stars_endpoint():
         # Sirius is about 8.6 light years away.
         names = dict(zip(data["name"], data["dist_ly"]))
         assert abs(names["Sirius"] - 8.6) < 0.2
+
+
+def test_stars_have_velocities_and_colour_index():
+    """The time machine and HR diagram need these columns."""
+    with TestClient(app) as client:
+        data = client.get("/api/stars", params={"max_dist_ly": 10}).json()
+        for col in ("ci", "vx", "vy", "vz"):
+            assert len(data[col]) == data["count"]
+        star = {n: i for i, n in enumerate(data["name"])}
+        # Barnard's Star is the fastest-moving star on our sky: about
+        # 140 km/s, which is roughly 0.47 light years every 1000 years.
+        i = star["Barnard's Star"]
+        speed = (data["vx"][i] ** 2 + data["vy"][i] ** 2 + data["vz"][i] ** 2) ** 0.5
+        assert 0.3 < speed < 0.6
+        # Sirius is a hot white star (B-V near 0), Proxima a cool red dwarf.
+        assert data["ci"][star["Sirius"]] < 0.1
+        assert data["ci"][star["Proxima Centauri"]] > 1.5
+
+
+def test_unknown_colour_index_is_null():
+    """A guessed colour would put a star in the wrong place on the HR diagram."""
+    with TestClient(app) as client:
+        data = client.get("/api/stars", params={"max_dist_ly": 100}).json()
+        assert any(c is None for c in data["ci"])

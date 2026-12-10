@@ -101,3 +101,11 @@ html, body { margin: 0; height: 100%; background: #000; color: #dfe6f0; overflow
 #sky-controls[hidden] { display: none; }
 #sky { background: #0b1220; color: inherit; border: 1px solid #2a3a55; border-radius: 4px; padding: 4px 6px; }
 #sky-about:empty { display: none; }
+
+#panel select { background: #0b1220; color: inherit; border: 1px solid #2a3a55; border-radius: 4px; padding: 4px 6px; }
+#panel .buttons { display: flex; gap: 6px; }
+#panel .buttons button { flex: 1; }
+#record.recording { background: #6a1b24; border-color: #a33; }
+.hr-label {
+  color: #ffd98a; font-size: 12px; text-shadow: 0 0 3px #000; pointer-events: none; white-space: nowrap;
+}
